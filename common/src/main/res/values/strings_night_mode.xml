@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carplay_night_mode">CarPlay day/night mode</string>
+    <string name="carplay_night_system">Follow Android system</string>
+    <string name="carplay_night_ambient">Automatic (ambient light)</string>
+    <string name="carplay_night_day">Always day</string>
+    <string name="carplay_night_night">Always night</string>
+    <string name="carplay_night_hint">Takes effect on this screen straight away. The CarPlay picture itself picks it up on the next connection.</string>
+    <string name="carplay_night_ambient_hint">Automatic mode uses the threshold and delay below; without a light sensor, it follows Android.</string>
+    <string name="carplay_night_time_note">CarPlay Automatic also uses iPhone time: at night, Always day may still appear dark.</string>
+    <string name="carplay_night_auto_unavailable">LynkPaly cannot see an ambient light sensor or a day/night flag from this head unit, so the two automatic modes may stay in daylight. Use 固定日间 or 固定夜间.</string>
+</resources>
+
+

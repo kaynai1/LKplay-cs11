@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carapp_hw_status_title">xcertplay hardware status</string>
+    <string name="carapp_hw_not_configured">Hardware transport is not configured. The local MFi identity needs provisioning, and a remote MFi target needs its server address.</string>
+</resources>

@@ -1,0 +1,60 @@
+# Android Studio and local IDE state
+.idea/
+*.iml
+.vscode/
+
+# Gradle and local tooling
+.gradle/
+.kotlin/
+.android-sdk/
+build/
+local.properties
+
+# Native build output
+.cxx/
+.externalNativeBuild/
+captures/
+
+# Local agent working notes
+/agent_docs/
+
+# 开发过程文档只留在本地，不再入库：审计台账、PR/安全评审、验证记录、设计笔记、
+# 发布说明草稿等都不进仓库。GPL 要求的许可文本与隐私说明除外（见下面的例外）。
+/docs/*
+!/docs/PRIVACY.md
+!/docs/THIRD_PARTY_NOTICES.md
+!/docs/Opus-LICENSE.txt
+!/docs/licenses/
+
+# OS files
+.DS_Store
+Thumbs.db
+*.log
+/.idea
+
+# Local beta credentials and release signing (never commit)
+.private/
+*.jks
+*.keystore
+release-signing.properties
+
+# Never commit credential containers or installable distribution artifacts.
+*.pk8
+*.p7b
+*.p12
+*.pfx
+*.pem
+*.key
+*.apk
+*.aab
+# The one sanctioned exception: the offline MFi identity this app authenticates CarPlay with
+# (software-simulated accessory authentication - see mobile/src/main/auth-assets,
+# DiPlayBootstrap and LocalMfiAuthenticationClient). A clone cannot connect without it, and it is the
+# same identity upstream DiPlay already ships inside its public release APKs (DiPlay-0.2.12.apk
+# assets/offline-mfi/*, byte-identical). Every other credential container above stays excluded, and
+# DIPLAY_AUTH_ASSETS_DIR replaces this identity for a build.
+!mobile/src/main/auth-assets/offline-mfi/identity.pk8
+!mobile/src/main/auth-assets/offline-mfi/certificate.p7b
+
+# 崩溃取证与符号归档（本地生成，体积大且与机器相关）
+_artifacts/

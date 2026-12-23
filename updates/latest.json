@@ -1,0 +1,10 @@
+{
+  "versionCode": 44,
+  "versionName": "0.2.24-cs11",
+  "tag": "v0.2.24-cs11",
+  "apk": "LKplay-CS11-0.2.24-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.24-cs11/LKplay-CS11-0.2.24-cs11.apk",
+  "size": 8957054,
+  "sha256": "94c01c19d7983f0d0d01c2828ffdb0e12ace2c93dd9348ecb1b1ace9e4f1476b",
+  "notes": "0.2.24-cs11: 启动即安装崩溃记录（/sdcard/DiPlay/crash-last.txt）；麦克风输入源/增益设置；车机媒体中心音乐源注册（封面/媒体键）；默认简体中文。"
+}

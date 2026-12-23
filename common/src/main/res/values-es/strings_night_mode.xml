@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="carplay_night_mode">Modo día/noche de CarPlay</string>
+    <string name="carplay_night_system">Seguir el sistema Android</string>
+    <string name="carplay_night_ambient">Automático (luz ambiental)</string>
+    <string name="carplay_night_day">Siempre de día</string>
+    <string name="carplay_night_night">Siempre de noche</string>
+    <string name="carplay_night_hint">Se aplica a esta pantalla al instante; la imagen de CarPlay lo toma en la próxima conexión.</string>
+    <string name="carplay_night_ambient_hint">El modo automático usa el umbral y el retardo de abajo; sin sensor de luz, sigue Android.</string>
+    <string name="carplay_night_time_note">La apariencia automática de CarPlay también usa la hora del iPhone: de noche, Siempre de día puede seguir mostrando el modo oscuro.</string>
+    <string name="carplay_night_auto_unavailable">LynkPaly no puede leer ni el sensor de luz ni el estado día/noche de este equipo, así que los dos modos automáticos pueden quedarse en día. Usa «Día fijo» o «Noche fija».</string>
+</resources>
+
+

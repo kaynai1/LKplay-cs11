@@ -1,0 +1,61 @@
+package com.shilapi.xcertplay.settings
+
+import android.content.Context
+import com.shilapi.xcertplay.host.R
+import com.shilapi.xcertplay.orchestration.MfiTarget
+import com.shilapi.xcertplay.orchestration.WirelessHotspotMode
+
+object ConnectionSettingsSection {
+
+    fun createMfiTargetChoice(
+        context: Context,
+        selected: MfiTarget,
+        theme: SettingsTheme = SettingsTheme.OVERLAY,
+        onSelected: (MfiTarget) -> Unit,
+    ): SettingsWidgets.ChoiceRowResult<MfiTarget> = SettingsWidgets.createChoiceRow(
+        context = context,
+        label = context.getString(R.string.mfi_certificate_signing_target),
+        options = listOf(
+            MfiTarget.LOCAL to context.getString(R.string.local_offline),
+            MfiTarget.REMOTE to context.getString(R.string.remote),
+        ),
+        selected = selected,
+        theme = theme,
+        onSelected = onSelected,
+    )
+
+    fun createWirelessCarPlayRow(
+        context: Context,
+        checked: Boolean,
+        theme: SettingsTheme = SettingsTheme.OVERLAY,
+        onChanged: (Boolean) -> Unit,
+    ): SettingsWidgets.SwitchRowResult = SettingsWidgets.createSwitchRow(
+        context = context,
+        label = context.getString(R.string.wireless_carplay_2),
+        description = context.getString(R.string.wireless_carplay_transport),
+        checked = checked,
+        theme = theme,
+        contentDescription = context.getString(R.string.wireless_carplay_transport),
+        onChanged = onChanged,
+    )
+
+    fun createHotspotModeChoice(
+        context: Context,
+        selected: WirelessHotspotMode,
+        theme: SettingsTheme = SettingsTheme.OVERLAY,
+        onSelected: (WirelessHotspotMode) -> Unit,
+    ): SettingsWidgets.ChoiceRowResult<WirelessHotspotMode> {
+        val modes = buildList {
+            add(WirelessHotspotMode.MANUAL to context.getString(R.string.built_in_car_hotspot))
+            add(WirelessHotspotMode.WIFI_P2P to context.getString(R.string.wifi_direct))
+        }
+        return SettingsWidgets.createChoiceRow(
+            context = context,
+            label = context.getString(R.string.wi_fi_session),
+            options = modes,
+            selected = selected,
+            theme = theme,
+            onSelected = onSelected,
+        )
+    }
+}
