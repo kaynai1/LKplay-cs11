@@ -196,7 +196,7 @@ class GaugeView @JvmOverloads constructor(
         val cy = height / 2f
         val outer = min(width, height) / 2f - 14f * density
         if (outer <= 0f) return
-        val ballRadius = outer * 0.84f
+        val ballRadius = outer * 0.88f
 
         // 1. Soft halo around the ball (fades out from ~half way).
         fill.shader = android.graphics.RadialGradient(

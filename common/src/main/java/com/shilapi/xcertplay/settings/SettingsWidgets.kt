@@ -202,7 +202,7 @@ object SettingsWidgets {
         }
         background = GradientDrawable().apply {
             if (style == ButtonStyle.PRIMARY) {
-                // 极光玻璃：主按钮用紫 → 蓝紫的轻微渐变，和首页仪表光球同一色系。
+                // 极光玻璃：主按钮用紫 → 蓝紫的轻微渐变。
                 orientation = GradientDrawable.Orientation.TL_BR
                 colors = intArrayOf(theme.accent, theme.accentEnd)
             } else {

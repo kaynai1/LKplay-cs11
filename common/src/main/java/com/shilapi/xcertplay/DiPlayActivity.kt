@@ -76,6 +76,7 @@ class DiPlayActivity : ComponentActivity() {
     private var lastGaugeState = -1
     private var gaugeView: GaugeView? = null
     private var gaugeTitle: TextView? = null
+    private var homeTitle: TextView? = null
     private var gaugeSubtitle: TextView? = null
     /** Last stage line drawn under the gauge, so the once-a-second poll only touches the view when it moves. */
     private var lastStage: String? = null
@@ -396,8 +397,7 @@ class DiPlayActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             background = pageBackground()
         }
-        root.addView(buildHeaderBar(), LinearLayout.LayoutParams(-1, dp(64)))
-        if (page == "home") root.addView(buildConnectionTabs(), LinearLayout.LayoutParams(-1, dp(66)))
+        root.addView(buildHeaderBar(), LinearLayout.LayoutParams(-1, dp(56)))
         val body = FrameLayout(this)
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
         when (page) {
@@ -440,22 +440,18 @@ class DiPlayActivity : ComponentActivity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(6), dp(18), dp(6))
+            setPadding(dp(24), dp(6), dp(24), dp(6))
         }
-        val mark = FrameLayout(this).apply { background = accentRounded(12) }
+        val mark = FrameLayout(this).apply { background = accentRounded(11) }
         mark.addView(
             GlyphView(this, Glyph.PHONE).apply { color = BUTTON_TEXT },
             FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER),
         )
-        bar.addView(mark, LinearLayout.LayoutParams(dp(40), dp(40)))
+        bar.addView(mark, LinearLayout.LayoutParams(dp(38), dp(38)))
+        bar.addView(label("LynkPaly", 24, TEXT, true).apply { setPadding(dp(12), 0, 0, 0) })
 
-        val titles = column().apply {
-            setPadding(dp(12), 0, 0, 0)
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        titles.addView(label("LynkPaly", 17, TEXT, true))
-        titles.addView(label("CarPlay · CS11", 10, MUTED))
-        bar.addView(titles, LinearLayout.LayoutParams(0, -2, 1f))
+        val spacer = View(this)
+        bar.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
 
         // Shown only when a session is running and a restart-only setting was touched: the driver decides
         // whether to drop the session now or keep it and let the change apply next time.
@@ -486,17 +482,29 @@ class DiPlayActivity : ComponentActivity() {
             ) { applyPendingReconnect() },
             LinearLayout.LayoutParams(-2, dp(34)).apply { leftMargin = dp(8) },
         )
-        bar.addView(actions, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(12) })
+        bar.addView(actions, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(10) })
         pendingActions = actions
+
+        // 连接方式胶囊（无线 CarPlay / USB CarPlay）：点一下切换，对应下面「开始连接」按钮。
+        val mode = label(if (isWirelessMode()) "无线 CarPlay" else "USB CarPlay", 13, MUTED)
+        mode.setPadding(dp(14), dp(7), dp(14), dp(7))
+        mode.background = roundedR(SURFACE, 20, BORDER)
+        mode.isClickable = true
+        mode.setOnClickListener {
+            connectionMode = if (connectionMode == 0) 1 else 0
+            render()
+        }
+        bar.addView(mode, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(10) })
+
         val pill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(6), dp(14), dp(6))
-            background = roundedR(SURFACE, 16, DIVIDER)
+            setPadding(dp(12), dp(7), dp(14), dp(7))
+            background = roundedR(SURFACE, 20, BORDER)
         }
-        val dot = View(this).apply { background = circle(MUTED) }
+        val dot = View(this).apply { background = circle(if (sessionActive()) ACCENT else MUTED) }
         pill.addView(dot, LinearLayout.LayoutParams(dp(7), dp(7)).apply { rightMargin = dp(7) })
-        val text = label(headerStatusTextValue(), 11, MUTED, true)
+        val text = label(headerStatusTextValue(), 12, MUTED, true)
         pill.addView(text)
         bar.addView(pill)
         headerStatusText = text
@@ -605,26 +613,285 @@ class DiPlayActivity : ComponentActivity() {
         }
         val pad = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(2), dp(18), dp(12))
+            setPadding(dp(28), dp(4), dp(28), dp(12))
         }
         scroll.addView(pad, ViewGroup.LayoutParams(-1, -1))
         host.addView(scroll, ViewGroup.LayoutParams(-1, -1))
         rootScroll = scroll
 
+        // 1. Hero：EasyPlay 式大标题排版（左文右图），右侧图仍是「极光玻璃」的玻璃光球。
+        val copy = heroCopy()
+        val art = heroArt(if (wide) 250 else 190)
         if (wide) {
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            row.addView(buildGaugeCard(330), LinearLayout.LayoutParams(0, -1, 0.47f))
-            row.addView(View(this), LinearLayout.LayoutParams(dp(14), 1))
-            row.addView(buildRightColumn(), LinearLayout.LayoutParams(0, -1, 0.53f))
-            pad.addView(row, LinearLayout.LayoutParams(-1, 0, 1f))
+            // [copy | spacer | art]：宽屏这台三列权重行同时也是 HomeCompactLayoutTest 的判定依据。
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            row.addView(copy, LinearLayout.LayoutParams(0, -1, 1.15f))
+            row.addView(View(this), LinearLayout.LayoutParams(dp(16), 1))
+            row.addView(art, LinearLayout.LayoutParams(0, -1, 1f))
+            pad.addView(row, LinearLayout.LayoutParams(-1, dp(252)))
         } else {
-            pad.addView(buildGaugeCard(210), LinearLayout.LayoutParams(-1, dp(260)))
-            pad.addView(View(this), LinearLayout.LayoutParams(1, dp(12)))
-            pad.addView(buildRightColumn(), LinearLayout.LayoutParams(-1, -2))
+            pad.addView(copy, LinearLayout.LayoutParams(-1, -2))
+            pad.addView(art, LinearLayout.LayoutParams(-1, dp(196)))
         }
-        setupError?.let {
-            pad.addView(label(it, 12, WARNING).apply { setPadding(0, dp(10), 0, 0) })
+
+        // 2. 编号卡片：01 车机热点 / 02 蓝牙
+        val hotspot = runCatching { com.shilapi.xcertplay.network.CarHotspotStatus.isEnabled(this) }.getOrNull() == true
+        val liveSsid = runCatching {
+            com.shilapi.xcertplay.network.LegacySoftApControl.readStoredConfiguration(this)?.ssid
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+        val ssid = liveSsid
+            ?: AirPlayPersistence.loadManualHotspotSsid(this)?.takeIf { it.isNotBlank() }
+            ?: "DiPlay-CS11"
+        val clients = if (hotspot) hotspotClientCount() else 0
+        val bt = bluetoothSummary()
+        val hotspotCard = numberedCard(
+            "01　车机热点",
+            "$ssid · ${if (hotspot) "已开启" else "未开启"}",
+            when {
+                !hotspot -> "热点未开启，点此查看热点设置"
+                clients == null -> "点此查看热点信息"
+                clients <= 0 -> "暂无设备连接 · 点此查看热点信息"
+                else -> "已连接 $clients 台 · 点此查看热点信息"
+            },
+            Glyph.WIFI,
+        ) { openCarWifiSettings() }
+        val bluetoothCard = numberedCard(
+            "02　蓝牙",
+            if (!bt.available) "蓝牙不可用" else "${bt.name} · ${if (bt.on) "已开启" else "未开启"}",
+            when {
+                !bt.available -> "系统未提供蓝牙适配器"
+                !bt.on -> "蓝牙未开启 · 点此打开蓝牙设置"
+                bt.paired <= 0 -> "已配对 0 台 · 点此打开蓝牙设置"
+                else -> "已配对 ${bt.paired} 台 · 点此打开蓝牙设置"
+            },
+            Glyph.PHONE,
+        ) { openSystem(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+        if (wide) {
+            val cards = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            cards.addView(hotspotCard, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
+            cards.addView(bluetoothCard, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
+            pad.addView(cards, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        } else {
+            pad.addView(hotspotCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+            pad.addView(bluetoothCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         }
+
+        // 3. 数据线卡片（点击切到 USB 模式；已是 USB 模式则直接发起连接）
+        pad.addView(usbConnectCard(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+
+        // 4. 底部：提示 + 上次连接/版本更新 + 主按钮
+        pad.addView(homeFooter(), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+
+        pad.addView(label("在 CarPlay 画面三指下滑可打开 LynkPaly 设置", 13, MUTED).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(10), 0, 0)
+        }, LinearLayout.LayoutParams(-1, -2))
+
+        setupError?.let { pad.addView(label(it, 12, WARNING).apply { setPadding(0, dp(10), 0, 0) }) }
+    }
+
+    /** Hero 左侧：EasyPlay 式的大标题 + 操作说明。 */
+    private fun heroCopy(): View {
+        val holder = FrameLayout(this)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL)
+        }
+        homeTitle = label(heroHeadline(), 38, TEXT, true).apply {
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }
+        col.addView(homeTitle)
+        val instruction = if (isWirelessMode()) {
+            "打开 iPhone 的蓝牙与 Wi-Fi。\n选择下方车机蓝牙，按提示启用 CarPlay。"
+        } else {
+            "解锁手机，首次连接时确认“信任”与“使用 CarPlay”。"
+        }
+        col.addView(label(instruction, 17, MUTED).apply {
+            setPadding(0, dp(10), 0, 0)
+            setLineSpacing(dp(4).toFloat(), 1f)
+        })
+        holder.addView(col)
+        return holder
+    }
+
+    /** Hero 右侧：原来的「玻璃光球」（图标 + 状态 + 副标题 + 模式胶囊都嵌在球里）。 */
+    private fun heroArt(sizeDp: Int): View {
+        val holder = FrameLayout(this)
+        val gauge = GaugeView(this).apply {
+            accent = ACCENT
+            ring = BORDER
+            bezel = DIVIDER
+            filled = gaugeFilled()
+        }
+        holder.addView(gauge, FrameLayout.LayoutParams(dp(sizeDp), dp(sizeDp), Gravity.CENTER))
+
+        val centre = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        val iconRing = FrameLayout(this).apply { background = roundedR(ACCENT_SOFT, 25) }
+        iconRing.addView(
+            GlyphView(this, if (connectionMode == 0) Glyph.WIFI else Glyph.USB).apply { color = ACCENT },
+            FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER),
+        )
+        centre.addView(iconRing, LinearLayout.LayoutParams(dp(50), dp(50)))
+        gaugeTitle = label(headline(), 24, TEXT, true).apply {
+            setPadding(0, dp(6), 0, 0)
+            gravity = Gravity.CENTER
+        }
+        centre.addView(gaugeTitle)
+        gaugeSubtitle = label(subline(), 12, MUTED).apply {
+            setPadding(0, dp(3), 0, 0)
+            gravity = Gravity.CENTER
+        }
+        centre.addView(gaugeSubtitle)
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), 0, dp(14), 0)
+            background = roundedR(ACCENT_SOFT, 14)
+        }
+        pill.addView(
+            View(this).apply { background = circle(ACCENT) },
+            LinearLayout.LayoutParams(dp(6), dp(6)).apply { rightMargin = dp(7) },
+        )
+        gaugePill = label(pillText(), 11, ACCENT, true)
+        pill.addView(gaugePill)
+        centre.addView(pill, LinearLayout.LayoutParams(-2, dp(28)).apply { topMargin = dp(8) })
+        holder.addView(centre, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+
+        gaugeView = gauge
+        return holder
+    }
+
+    /** EasyPlay 风格的编号卡片：图标块 + 02 编号说明 + 标题 + 提示 + 右侧箭头。 */
+    private fun numberedCard(caption: String, name: String, hint: String, glyph: Glyph, click: () -> Unit): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(108)
+            setPadding(dp(20), dp(14), dp(16), dp(14))
+            background = roundedR(SURFACE, 26, BORDER)
+            isClickable = true
+            setOnClickListener { click() }
+        }
+        val tile = FrameLayout(this).apply { background = roundedR(RAISED, 15, BORDER) }
+        tile.addView(GlyphView(this, glyph).apply { color = ACCENT }, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+        card.addView(tile, LinearLayout.LayoutParams(dp(52), dp(52)))
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(label(caption, 12, ACCENT, true))
+        texts.addView(label(name, 23, TEXT, true).apply {
+            setPadding(0, dp(4), 0, dp(3))
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        texts.addView(label(hint, 14, MUTED).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        card.addView(texts, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(16) })
+        card.addView(
+            label("›", 28, MUTED).apply { gravity = Gravity.CENTER },
+            LinearLayout.LayoutParams(dp(22), -1).apply { leftMargin = dp(6) },
+        )
+        return card
+    }
+
+    /** 数据线卡片：点击切到 USB 模式；已是 USB 模式时再点直接开始连接。 */
+    private fun usbConnectCard(): View {
+        val attached = iphoneUsbAttached()
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(96)
+            setPadding(dp(20), dp(14), dp(20), dp(14))
+            background = roundedR(SURFACE, 26, if (!isWirelessMode()) ACCENT else BORDER)
+            isClickable = true
+            setOnClickListener {
+                if (isWirelessMode()) {
+                    connectionMode = 1
+                    render()
+                } else {
+                    connect(false)
+                }
+            }
+        }
+        val tile = FrameLayout(this).apply { background = roundedR(RAISED, 15, BORDER) }
+        tile.addView(GlyphView(this, Glyph.USB).apply { color = ACCENT }, FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+        card.addView(tile, LinearLayout.LayoutParams(dp(52), dp(52)))
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(label("用数据线连接 iPhone", 23, TEXT, true))
+        texts.addView(label(
+            if (attached) "iPhone 已接入，点此开始 USB 连接。" else "解锁手机，首次连接时确认“信任”与“使用 CarPlay”。",
+            15, MUTED,
+        ).apply { setPadding(0, dp(3), 0, 0) })
+        card.addView(texts, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(16) })
+        if (!isWirelessMode()) card.addView(label("已选择", 13, ACCENT, true))
+        return card
+    }
+
+    /** 底部：提示文案 + 上次连接/版本/更新入口 + 主连接按钮（EasyPlay 的 footer 排法）。 */
+    private fun homeFooter(): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(56)
+        }
+        val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        copy.addView(label("首次配对，下次上车自动连接", 16, TEXT, true))
+        val meta = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val selected = DiPlayPreferences.phoneName(this)
+        val hasSelection = DiPlayPreferences.phoneAddress(this) != null
+        val lastPhone = DiPlayPreferences.lastPhoneName(this) ?: selected.takeIf { hasSelection } ?: "—"
+        meta.addView(label("上次连接手机：$lastPhone · 版本 ${version()} · ", 14, MUTED))
+        val action = label("", 14, ACCENT, true).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        updateActionView = action
+        meta.addView(action)
+        meta.isClickable = true
+        meta.setOnClickListener { onUpdateRowClick() }
+        copy.addView(meta, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+        row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(16) })
+
+        val wireless = isWirelessMode()
+        val primary = SettingsWidgets.createButton(
+            context = this,
+            title = if (wireless) "开始无线连接" else "开始 USB 连接",
+            style = SettingsWidgets.ButtonStyle.PRIMARY,
+            theme = nightPalette,
+            minHeightDp = 52,
+            textSizeSp = 16f,
+        ) {
+            if (CarPlayBackgroundSession.hasSession()) openProjection() else connect(wireless)
+        }
+        connectButton = primary
+        val running = CarPlayBackgroundSession.hasSession()
+        if (running) {
+            val secondary = SettingsWidgets.createButton(
+                context = this,
+                title = "断开连接",
+                style = SettingsWidgets.ButtonStyle.SECONDARY,
+                theme = nightPalette,
+                minHeightDp = 52,
+                textSizeSp = 13f,
+            ) { CarPlayBackgroundSession.stop { runOnUiThread { refreshStatus() } } }.also { disconnectButton = it }
+            row.addView(primary, LinearLayout.LayoutParams(dp(190), dp(52)))
+            row.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+            row.addView(secondary, LinearLayout.LayoutParams(dp(130), dp(52)))
+        } else {
+            row.addView(primary, LinearLayout.LayoutParams(dp(210), dp(52)))
+        }
+        refreshUpdateRow()
+        return row
     }
 
     /**
@@ -1067,6 +1334,13 @@ class DiPlayActivity : ComponentActivity() {
         sessionActive() -> "已连接"
         CarPlayBackgroundSession.hasSession() -> "连接中"
         isWirelessMode() -> "待连接"
+        else -> "等待数据线"
+    }
+
+    private fun heroHeadline(): String = when {
+        sessionActive() -> "已连接你的 iPhone"
+        CarPlayBackgroundSession.hasSession() -> "正在连接…"
+        isWirelessMode() -> "等待你的 iPhone"
         else -> "等待数据线"
     }
 
@@ -3005,6 +3279,7 @@ class DiPlayActivity : ComponentActivity() {
         lastGaugeState = state
         lastStage = stage
         gauge.filled = gaugeFilled()
+        homeTitle?.text = heroHeadline()
         gaugeTitle?.text = headline()
         gaugeSubtitle?.text = stage ?: subline()
         gaugePill?.text = pillText()
