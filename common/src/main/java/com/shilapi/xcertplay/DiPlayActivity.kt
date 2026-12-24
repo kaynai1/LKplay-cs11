@@ -397,7 +397,7 @@ class DiPlayActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             background = pageBackground()
         }
-        root.addView(buildHeaderBar(), LinearLayout.LayoutParams(-1, dp(56)))
+        if (page != "settings") root.addView(buildHeaderBar(), LinearLayout.LayoutParams(-1, dp(56)))
         val body = FrameLayout(this)
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
         when (page) {
@@ -596,7 +596,7 @@ class DiPlayActivity : ComponentActivity() {
     private fun navigate(target: String) {
         when (target) {
             "home" -> { page = "home"; settingsDetail = null }
-            "diagnostics" -> { page = "settings"; settingsDetail = null; settingsCategoryIndex = 4 }
+            "diagnostics" -> { page = "settings"; settingsDetail = null; settingsCategoryIndex = 0; scrollToDiagnostics = true }
             else -> { page = "settings"; settingsDetail = null; settingsCategoryIndex = 0 }
         }
         render()
@@ -1392,6 +1392,9 @@ class DiPlayActivity : ComponentActivity() {
      * what is visible. Reordering the sections in `settings()` means updating these sets (docs/_digest/60).
      */
     private var settingsCategoryIndex = 0
+    private var settingsStatusPill: TextView? = null
+    private var diagnosticsCard: View? = null
+    private var scrollToDiagnostics = false
 
     /**
      * An open detail inside the settings page, e.g. the connection setup. It renders into the content column
@@ -1460,80 +1463,110 @@ class DiPlayActivity : ComponentActivity() {
      * stay put while the sections scroll and lets both columns fill the height the shell leaves them.
      */
     private fun settingsPage(host: ViewGroup) {
-        val sections = column()
-        // A category's detail is built into the same content column rather than taking over the screen: the
-        // index stays visible, which is the point of a two-column settings page (docs/_digest/60).
-        val detail = settingsDetail
-        val fillSections = {
-            if (detail == null) {
-                settings(sections)
-            } else {
-                sections.addView(
-                    button(getString(R.string.back), false) { settingsDetail = null; render() },
-                    LinearLayout.LayoutParams(dp(160), dp(44)).apply { bottomMargin = dp(18) },
-                )
-                if (detail == "connection") connectionSetup(sections)
-            }
-        }
-
-        // The page title lives above both columns, so the index and the first card start on the same line.
-        // It used to sit inside the scrolling column, which pushed the cards down and left the index hanging
-        // at the top of the page (owner report, 2026-10-29).
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val header = column().apply { setPadding(dp(24), dp(10), dp(24), dp(12)) }
-        header.addView(label(getString(R.string.your_drive_your_way), 26, TEXT, true))
-        header.addView(label(getString(R.string.apply_reconnects_carplay_for_size_resolution_music_buffer), 12, MUTED).apply {
-            setPadding(0, dp(6), 0, 0)
-        })
+
+        // EasyPlay 式顶部：LynkPaly 设置 + 当前状态胶囊 + 关闭设置。
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(28), dp(10), dp(24), dp(8))
+        }
+        val mark = FrameLayout(this).apply { background = accentRounded(11) }
+        mark.addView(
+            GlyphView(this, Glyph.PHONE).apply { color = BUTTON_TEXT },
+            FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER),
+        )
+        header.addView(mark, LinearLayout.LayoutParams(dp(38), dp(38)))
+        header.addView(label("LynkPaly 设置", 24, TEXT, true).apply { setPadding(dp(12), 0, 0, 0) })
+        header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        val pill = label("当前：${headerStatusTextValue()}", 13, MUTED)
+        pill.setPadding(dp(14), dp(7), dp(14), dp(7))
+        pill.background = roundedR(SURFACE, 20, BORDER)
+        settingsStatusPill = pill
+        header.addView(pill, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(10) })
+        header.addView(
+            SettingsWidgets.createButton(
+                context = this,
+                title = "关闭设置",
+                style = SettingsWidgets.ButtonStyle.SECONDARY,
+                theme = nightPalette,
+                minHeightDp = 44,
+                textSizeSp = 14f,
+            ) { navigate("home") },
+            LinearLayout.LayoutParams(-2, dp(44)),
+        )
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
 
-        if (isCompactLayout) {
-            // A narrow screen has no room for an index beside the content, so the sections run full width.
-            root.addView(
-                scrollPage { content -> content.addView(sections); fillSections() },
-                LinearLayout.LayoutParams(-1, 0, 1f),
-            )
-            host.addView(root, ViewGroup.LayoutParams(-1, -1))
-            if (detail == null) host.post { applySettingsCategoryFilter(sections) }
-            return
-        }
-        val nav = column().apply { setPadding(dp(16), dp(8), dp(8), dp(10)) }
-        settingsCategoryLabels().forEachIndexed { index, title ->
-            val selected = index == settingsCategoryIndex
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), 0, dp(10), 0)
-                background = if (selected) roundedR(ACCENT_SOFT, 12) else null
-            }
-            item.addView(
-                label(title, 14, if (selected) ACCENT else MUTED, selected),
-                LinearLayout.LayoutParams(0, dp(40), 1f),
-            )
-            item.setOnClickListener {
-                if (settingsCategoryIndex != index || settingsDetail != null) {
-                    settingsCategoryIndex = index
-                    // Picking a category closes any open detail, otherwise the click looks like it did nothing.
-                    settingsDetail = null
-                    render()
-                }
-            }
-            nav.addView(item, LinearLayout.LayoutParams(-1, dp(40)).apply { bottomMargin = dp(3) })
-        }
-        val sectionScroll = ScrollView(this).apply {
+        val scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            setPadding(dp(4), dp(8), dp(14), dp(8))
-            addView(sections, LinearLayout.LayoutParams(-1, -2))
+            setBackgroundColor(Color.TRANSPARENT)
         }
-        val page = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        page.addView(nav, LinearLayout.LayoutParams(dp(236), -1))
-        page.addView(sectionScroll, LinearLayout.LayoutParams(0, -1, 1f))
-        root.addView(page, LinearLayout.LayoutParams(-1, 0, 1f))
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(2), dp(24), dp(18))
+        }
+        scroll.addView(content, LinearLayout.LayoutParams(-1, -2))
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        rootScroll = scroll
+
+        val detail = settingsDetail
+        if (detail != null) {
+            content.addView(
+                button(getString(R.string.back), false) { settingsDetail = null; render() },
+                LinearLayout.LayoutParams(dp(160), dp(44)).apply { bottomMargin = dp(18) },
+            )
+            if (detail == "connection") connectionSetup(content)
+            host.addView(root, ViewGroup.LayoutParams(-1, -1))
+            return
+        }
+
+        // 全部设置分组在同一页：宽屏排成左右两栏（EasyPlay 设置页的排法），窄屏单列。
+        val sections = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        settings(sections)
+        val cards = (0 until sections.childCount).map { sections.getChildAt(it) }
+            .filter { it.tag == "diplay-settings-section" }
+        diagnosticsCard = cards.getOrNull(2)
+        val wide = !isCompactLayout && resources.configuration.screenWidthDp >= 850
+        if (wide) {
+            val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            // 左栏：CarPlay 操作、连接、自动连接、车按钮、诊断；右栏：显示与性能、音频路由、位置、权限、关于、语言。
+            val leftIndices = setOf(0, 1, 2, 3, 5)
+            cards.forEachIndexed { index, card ->
+                (card.parent as? ViewGroup)?.removeView(card)
+                val column = if (index in leftIndices) left else right
+                column.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
+            }
+            val columns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            columns.addView(left, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
+            columns.addView(right, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(8) })
+            content.addView(columns, LinearLayout.LayoutParams(-1, -2))
+        } else {
+            content.addView(sections, LinearLayout.LayoutParams(-1, -2))
+        }
         host.addView(root, ViewGroup.LayoutParams(-1, -1))
-        fillSections()
-        // After the sections are attached, so the filter sees every child whatever the category order is.
-        if (detail == null) sectionScroll.post { applySettingsCategoryFilter(sections) }
+
+        scroll.post {
+            if (!scrollToDiagnostics || diagnosticsCard == null) {
+                // 新页面从顶部开始；Android 4.4 的 ScrollView 会因为自动聚焦把页面滚到中间。
+                scroll.scrollTo(0, 0)
+                scrollToDiagnostics = false
+            }
+        }
+        if (scrollToDiagnostics) {
+            scrollToDiagnostics = false
+            val target = diagnosticsCard
+            if (target != null) scroll.post {
+                var y = 0
+                var view: View? = target
+                while (view != null && view !== content) {
+                    y += view.top
+                    view = view.parent as? View
+                }
+                scroll.scrollTo(0, y.coerceAtLeast(0))
+            }
+        }
     }
 
     private fun settings(content: LinearLayout) {
@@ -3260,6 +3293,7 @@ class DiPlayActivity : ComponentActivity() {
             headerStatusText?.text = text
             headerStatusDot?.background = circle(if (state == 0) MUTED else ACCENT)
         }
+        settingsStatusPill?.text = "当前：$text"
         val attached = !isWirelessMode() && iphoneUsbAttached()
         usbStatusView?.let { view ->
             val label = if (attached) "已插入" else "未插入"

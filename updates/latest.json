@@ -1,10 +1,10 @@
 {
-  "versionCode": 46,
-  "versionName": "0.2.26-cs11",
-  "tag": "v0.2.26-cs11",
-  "apk": "LKplay-CS11-0.2.26-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.26-cs11/LKplay-CS11-0.2.26-cs11.apk",
-  "size": 8960725,
-  "sha256": "92cd4a1fa1352880b7a8bc45d32f572ae76b216a994418401bef1939b404c5e4",
-  "notes": "0.2.26-cs11：首页改成 EasyPlay 式排版——大标题 hero + 右侧玻璃光球 + 01/02 编号卡片（车机热点/蓝牙）+ 数据线卡片 + 底部主按钮；视觉仍是极光玻璃（紫蓝渐变 + 半透明玻璃卡片）。"
+  "versionCode": 47,
+  "versionName": "0.2.27-cs11",
+  "tag": "v0.2.27-cs11",
+  "apk": "LKplay-CS11-0.2.27-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.27-cs11/LKplay-CS11-0.2.27-cs11.apk",
+  "size": 8961153,
+  "sha256": "c7a3f2b10543f6e5a0c97474a1454b2e9095dc731b00ad771561dd04f4f54d21",
+  "notes": "0.2.27-cs11：设置页重排——去掉左侧分类栏，改为单页两栏分组卡片（EasyPlay 式排版），顶部新增「LynkPaly 设置 / 当前状态 / 关闭设置」；视觉保持极光玻璃。"
 }
