@@ -400,11 +400,18 @@ class DiPlayActivity : ComponentActivity() {
         if (page != "settings") root.addView(buildHeaderBar(), LinearLayout.LayoutParams(-1, dp(56)))
         val body = FrameLayout(this)
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
-        when (page) {
-            "settings" -> settingsPage(body)
-            "connection" -> body.addView(scrollPage { connectionSetup(it) }, ViewGroup.LayoutParams(-1, -1))
-            "about" -> body.addView(scrollPage { about(it) }, ViewGroup.LayoutParams(-1, -1))
-            else -> buildHome(body)
+        try {
+            when (page) {
+                "settings" -> settingsPage(body)
+                "connection" -> body.addView(scrollPage { connectionSetup(it) }, ViewGroup.LayoutParams(-1, -1))
+                "about" -> body.addView(scrollPage { about(it) }, ViewGroup.LayoutParams(-1, -1))
+                else -> buildHome(body)
+            }
+        } catch (error: Throwable) {
+            // 页面构建异常不能让 App 秒退：记录到 crash-last.txt，并在屏幕上显示堆栈供用户截图。
+            reportRenderError(error)
+            body.removeAllViews()
+            body.addView(scrollPage { buildRenderErrorPage(it, error) }, ViewGroup.LayoutParams(-1, -1))
         }
         root.addView(buildBottomBar(), LinearLayout.LayoutParams(-1, dp(62)))
         setContentView(root)
@@ -691,6 +698,40 @@ class DiPlayActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(-1, -2))
 
         setupError?.let { pad.addView(label(it, 12, WARNING).apply { setPadding(0, dp(10), 0, 0) }) }
+        if (renderErrorText == null) {
+            renderErrorText = runCatching { CrashRecord.read(filesDir) }.getOrNull()
+        }
+        renderErrorText?.let { crash ->
+            pad.addView(buildHomeCrashBanner(crash), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        }
+    }
+
+    /** 首页底部显示上一次崩溃/渲染异常的前几行，方便车机上直接截图发给开发者。 */
+    private fun buildHomeCrashBanner(crash: String): View {
+        val card = column().apply {
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            background = roundedR(SURFACE, 22, WARNING)
+            isClickable = true
+            setOnClickListener {
+                AlertDialog.Builder(this@DiPlayActivity)
+                    .setTitle("上次运行出错")
+                    .setMessage(crash)
+                    .setPositiveButton("知道了", null)
+                    .setNeutralButton("清除记录") { _, _ ->
+                        runCatching { java.io.File(filesDir, "crash-last.txt").delete() }
+                        renderErrorText = null
+                        render()
+                    }
+                    .show()
+            }
+        }
+        card.addView(label("上次运行出错（点此看完整堆栈，请截图发给开发者）", 15, WARNING, true))
+        val preview = crash.lineSequence().take(8).joinToString("\n")
+        card.addView(label(preview, 11, MUTED).apply {
+            setPadding(0, dp(6), 0, 0)
+            setLineSpacing(dp(1).toFloat(), 1f)
+        })
+        return card
     }
 
     /** Hero 左侧：EasyPlay 式的大标题 + 操作说明。 */
@@ -1462,6 +1503,42 @@ class DiPlayActivity : ComponentActivity() {
      * It owns the whole body now (it used to sit inside the page's ScrollView), which is what lets the index
      * stay put while the sections scroll and lets both columns fill the height the shell leaves them.
      */
+    /** 上一次未捕获/渲染异常，显示在首页方便截图发给开发者。 */
+    private var renderErrorText: String? = null
+
+    private fun reportRenderError(error: Throwable) {
+        val lines = buildString {
+            append(error.javaClass.name).append(": ").append(error.message ?: "").append('\n')
+            error.stackTrace.take(24).forEach { append("  at ").append(it.toString()).append('\n') }
+            var cause = error.cause
+            var depth = 0
+            while (cause != null && depth < 3) {
+                append("Caused by: ").append(cause.javaClass.name).append(": ").append(cause.message ?: "").append('\n')
+                cause.stackTrace.take(12).forEach { append("  at ").append(it.toString()).append('\n') }
+                cause = cause.cause
+                depth++
+            }
+        }
+        renderErrorText = lines
+        runCatching { com.shilapi.xcertplay.diagnostics.CrashRecord.record(filesDir, Thread.currentThread().name, error) }
+        runCatching { com.shilapi.xcertplay.diagnostics.CrashRecord.record(java.io.File("/sdcard/DiPlay"), Thread.currentThread().name, error) }
+    }
+
+    private fun buildRenderErrorPage(content: LinearLayout, error: Throwable) {
+        val card = cardView(18)
+        card.addView(label("界面出错（请截图发给开发者）", 22, WARNING, true))
+        card.addView(label(error.javaClass.name + ": " + (error.message ?: ""), 14, TEXT).apply { setPadding(0, dp(8), 0, dp(6)) })
+        val detail = buildString {
+            error.stackTrace.take(18).forEach { append("at ").append(it.toString()).append('\n') }
+            error.cause?.let { c ->
+                append("Caused by: ").append(c.javaClass.name).append(": ").append(c.message ?: "").append('\n')
+                c.stackTrace.take(10).forEach { append("at ").append(it.toString()).append('\n') }
+            }
+        }
+        card.addView(label(detail, 11, MUTED).apply { setLineSpacing(dp(1).toFloat(), 1f) })
+        content.addView(card, LinearLayout.LayoutParams(-1, -2))
+    }
+
     private fun settingsPage(host: ViewGroup) {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 

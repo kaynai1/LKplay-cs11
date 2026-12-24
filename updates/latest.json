@@ -1,10 +1,10 @@
 {
-  "versionCode": 47,
-  "versionName": "0.2.27-cs11",
-  "tag": "v0.2.27-cs11",
-  "apk": "LKplay-CS11-0.2.27-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.27-cs11/LKplay-CS11-0.2.27-cs11.apk",
-  "size": 8961153,
-  "sha256": "c7a3f2b10543f6e5a0c97474a1454b2e9095dc731b00ad771561dd04f4f54d21",
-  "notes": "0.2.27-cs11：设置页重排——去掉左侧分类栏，改为单页两栏分组卡片（EasyPlay 式排版），顶部新增「LynkPaly 设置 / 当前状态 / 关闭设置」；视觉保持极光玻璃。"
+  "versionCode": 48,
+  "versionName": "0.2.28-cs11",
+  "tag": "v0.2.28-cs11",
+  "apk": "LKplay-CS11-0.2.28-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.28-cs11/LKplay-CS11-0.2.28-cs11.apk",
+  "size": 8963103,
+  "sha256": "3ae29cd893bdcf19595451ef53cb811e701dda3c97675f08208c7fa9e716e95d",
+  "notes": "0.2.28-cs11：修复车机秒退/连接即断——默认禁用会触发厂商 AAC 解码库原生崩溃的实验路径（与 EasyPlay 一致，走平台 MediaCodec）；设置页构建异常不再闪退而是显示堆栈；首页底部会显示上次崩溃摘要。"
 }

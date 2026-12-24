@@ -29,6 +29,7 @@ object CrashRecord {
                     append("  at ").append(it.toString()).append('\n')
                 }
             }.take(MAX_CHARS)
+            if (!directory.isDirectory) directory.mkdirs()
             File(directory, FILE_NAME).writeText(text, Charsets.UTF_8)
         }
     }

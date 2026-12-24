@@ -154,10 +154,24 @@ object FreescaleAacBridge {
 
     fun availability(): FreescaleAacAvailability {
         cached?.let { return it }
-        val result = probe()
+        // CS11：进入厂商 AAC 解码器（dlopen /system/lib 的 lib_aac_dec_v2_arm12_elinux.so 并调用
+        // aacd_query_dec_mem）是 native 调用，实测在车机上会让进程直接退出（设置页点开、连接后
+        // 第一路 AAC 音频都会触发）。EasyPlay 也不使用这家厂商解码器，默认只走平台 MediaCodec；
+        // 需要实验时用 `setprop debug.diplay.aac_fsl 1` 显式打开。
+        val result = if (!nativeProbeEnabled()) {
+            FreescaleAacAvailability.Unavailable("disabled on CS11 (set debug.diplay.aac_fsl=1 to enable)")
+        } else {
+            probe()
+        }
         cached = result
         return result
     }
+
+    private fun nativeProbeEnabled(): Boolean = runCatching {
+        val get = Class.forName("android.os.SystemProperties")
+            .getMethod("get", String::class.java, String::class.java)
+        (get.invoke(null, "debug.diplay.aac_fsl", "0") as? String) == "1"
+    }.getOrDefault(false)
 
     /**
      * 软解路径能否**真正解码**。返回可读结论（成功时是解码器版本串）。
