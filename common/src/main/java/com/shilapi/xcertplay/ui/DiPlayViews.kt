@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.Shader
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
@@ -126,12 +128,13 @@ class GlyphView @JvmOverloads constructor(
         val KNOB = floatArrayOf(0.32f, 0.70f, 0.48f)
     }
 }
-
 /**
- * The connection gauge: five arc segments, one per link step.
+ * The connection indicator: a glass orb ("极光玻璃" design's 玻璃光球).
  *
- * Static apart from [filled], so `onDraw` runs only when the value changes. The centre content (icon,
- * state, phone name) is ordinary text views stacked on top by the caller.
+ * A soft accent halo, a translucent radial-gradient sphere with a top-left highlight arc and a thin
+ * outline. The centre content (icon, state, phone model) is ordinary text views stacked on top by the
+ * caller. Static apart from [filled] and the connecting spinner, so `onDraw` runs only when the value
+ * changes.
  */
 class GaugeView @JvmOverloads constructor(
     context: Context,
@@ -154,12 +157,7 @@ class GaugeView @JvmOverloads constructor(
     var bezel: Int = Color.DKGRAY
         set(value) { if (field != value) { field = value; invalidate() } }
 
-    /**
-     * A highlight arc that circles the ring while a connection is being brought up.
-     *
-     * Only runs while connecting, and at ~30 fps: the home page has to stay cheap on this CPU, so the
-     * ticker is stopped the moment [setSpinning] turns off or the view leaves the window.
-     */
+    /** A highlight arc that circles the orb while a connection is being brought up. */
     private var spinning = false
     private var spinAngle = 0f
     private val spinTick = object : Runnable {
@@ -188,54 +186,73 @@ class GaugeView @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.BUTT
-    }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val rect = RectF()
 
     override fun onDraw(canvas: Canvas) {
         val density = resources.displayMetrics.density
         val cx = width / 2f
         val cy = height / 2f
-        val r = min(width, height) / 2f - 16f * density
-        if (r <= 0f) return
+        val outer = min(width, height) / 2f - 14f * density
+        if (outer <= 0f) return
+        val ballRadius = outer * 0.84f
 
-        paint.color = bezel
-        paint.strokeWidth = density
-        canvas.drawCircle(cx, cy, r + 14f * density, paint)
+        // 1. Soft halo around the ball (fades out from ~half way).
+        fill.shader = android.graphics.RadialGradient(
+            cx, cy, outer,
+            intArrayOf(withAlpha(accent, 0x33), withAlpha(accent, 0x00)),
+            floatArrayOf(0.52f, 1f),
+            android.graphics.Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(cx, cy, outer, fill)
+        fill.shader = null
 
-        rect.set(cx - r, cy - r, cx + r, cy + r)
-        for (i in 0 until SEGMENTS) {
-            val live = i < filled
-            // The idle ring is the card border at 55%: visible on white without competing with the live arcs.
-            paint.color = if (live) accent else ring
-            paint.alpha = if (live) 255 else 140
-            paint.strokeWidth = (if (live) 6f else 4f) * density
-            canvas.drawArc(rect, START + i * (SEG + GAP), SEG, false, paint)
-        }
+        // 2. Glass sphere: highlight sits off-centre to the top-left, like a lit bubble.
+        fill.shader = android.graphics.RadialGradient(
+            cx - ballRadius * 0.38f, cy - ballRadius * 0.45f, ballRadius * 1.9f,
+            intArrayOf(withAlpha(accent, 0x88), withAlpha(accent, 0x3d), withAlpha(accent, 0x16)),
+            floatArrayOf(0f, 0.45f, 1f),
+            android.graphics.Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(cx, cy, ballRadius, fill)
+        fill.shader = null
+
+        // 3. Thin outline and the top-left glossy arc.
+        stroke.shader = null
+        stroke.color = ring
+        stroke.strokeWidth = 1.4f * density
+        canvas.drawCircle(cx, cy, ballRadius, stroke)
+
+        val arcInset = ballRadius * 0.10f
+        rect.set(cx - ballRadius + arcInset, cy - ballRadius + arcInset, cx + ballRadius - arcInset, cy + ballRadius - arcInset)
+        stroke.color = withAlpha(Color.WHITE, 0x59)
+        stroke.strokeWidth = 2f * density
+        stroke.strokeCap = Paint.Cap.ROUND
+        canvas.drawArc(rect, 198f, 44f, false, stroke)
+
+        // 4. Two tiny sparkles on the sphere's axis.
+        fill.color = withAlpha(Color.WHITE, 0xCC)
+        canvas.drawCircle(cx, cy - ballRadius, 2.4f * density, fill)
+        fill.color = withAlpha(Color.WHITE, 0x66)
+        canvas.drawCircle(cx, cy + ballRadius, 2f * density, fill)
+
+        // 5. Connecting: one accent arc chasing the sphere.
         if (spinning) {
-            // One accent arc chasing the ring. Drawn over the segments so the direction is unmistakable.
-            paint.color = accent
-            paint.alpha = 255
-            paint.strokeWidth = 6f * density
-            canvas.drawArc(rect, START + spinAngle, SPIN_SWEEP, false, paint)
+            stroke.color = withAlpha(accent, 0xCC)
+            stroke.strokeWidth = 3.5f * density
+            stroke.strokeCap = Paint.Cap.ROUND
+            val halo = ballRadius * 1.04f
+            canvas.drawArc(cx - halo, cy - halo, cx + halo, cy + halo, spinAngle - 90f, SPIN_SWEEP, false, stroke)
         }
-        paint.alpha = 255
     }
+
+    private fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha shl 24)
 
     private companion object {
         const val SEGMENTS = 5
-
-        /** Degrees, laid out like a gauge: the opening sits at the bottom. */
-        const val START = 132f
-        const val TOTAL = 276f
-        const val GAP = 9f
-        const val SEG = (TOTAL - GAP * 4) / SEGMENTS
-
-        /** ~270°/s while connecting: fast enough to read as motion, slow enough to stay cheap. */
         const val SPIN_PERIOD_MS = 33L
         const val SPIN_STEP = 9f
-        const val SPIN_SWEEP = 70f
+        const val SPIN_SWEEP = 68f
     }
 }

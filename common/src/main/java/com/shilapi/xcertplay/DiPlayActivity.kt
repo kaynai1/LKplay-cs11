@@ -15,6 +15,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.net.Uri
@@ -393,7 +394,7 @@ class DiPlayActivity : ComponentActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(BG)
+            background = pageBackground()
         }
         root.addView(buildHeaderBar(), LinearLayout.LayoutParams(-1, dp(64)))
         if (page == "home") root.addView(buildConnectionTabs(), LinearLayout.LayoutParams(-1, dp(66)))
@@ -426,7 +427,7 @@ class DiPlayActivity : ComponentActivity() {
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            setBackgroundColor(BG)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         val content = column().apply { setPadding(dp(20), dp(8), dp(20), dp(24)) }
         scroll.addView(content)
@@ -441,7 +442,7 @@ class DiPlayActivity : ComponentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), dp(6), dp(18), dp(6))
         }
-        val mark = FrameLayout(this).apply { background = roundedR(ACCENT, 12) }
+        val mark = FrameLayout(this).apply { background = accentRounded(12) }
         mark.addView(
             GlyphView(this, Glyph.PHONE).apply { color = BUTTON_TEXT },
             FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER),
@@ -600,7 +601,7 @@ class DiPlayActivity : ComponentActivity() {
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            setBackgroundColor(BG)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         val pad = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -627,11 +628,11 @@ class DiPlayActivity : ComponentActivity() {
     }
 
     /**
-     * The instrument: five segments, one per link step, with the state in the middle and the three radios
-     * along the bottom edge. Static drawing - [GaugeView] only invalidates when [gaugeFilled] changes.
+     * The instrument: a glass orb (the "极光玻璃" design's 玻璃光球) with the state in the middle.
+     * Static drawing - [GaugeView] only invalidates when [gaugeFilled] changes.
      */
     private fun buildGaugeCard(gaugeSizeDp: Int): View {
-        val card = FrameLayout(this).apply { background = roundedR(SURFACE, 18, BORDER) }
+        val card = FrameLayout(this).apply { background = roundedR(SURFACE, 26, BORDER) }
         val gauge = GaugeView(this).apply {
             accent = ACCENT
             ring = BORDER
@@ -647,11 +648,13 @@ class DiPlayActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
         }
-        centre.addView(
+        val iconRing = FrameLayout(this).apply { background = roundedR(ACCENT_SOFT, 28) }
+        iconRing.addView(
             GlyphView(this, if (connectionMode == 0) Glyph.WIFI else Glyph.USB).apply { color = ACCENT },
-            LinearLayout.LayoutParams(dp(42), dp(42)),
+            FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER),
         )
-        gaugeTitle = label(headline(), 25, TEXT, true).apply {
+        centre.addView(iconRing, LinearLayout.LayoutParams(dp(56), dp(56)))
+        gaugeTitle = label(headline(), 28, TEXT, true).apply {
             setPadding(0, dp(10), 0, 0)
             gravity = Gravity.CENTER
         }
@@ -3330,6 +3333,44 @@ class DiPlayActivity : ComponentActivity() {
         if (stroke != null) setStroke(dp(1), stroke)
     }
 
+    /** 极光玻璃：主色到渐变末端的圆角填充（品牌标、强调元素）。 */
+    private fun accentRounded(radiusDp: Int) = GradientDrawable().apply {
+        orientation = GradientDrawable.Orientation.TL_BR
+        colors = intArrayOf(ACCENT, ACCENT_END)
+        cornerRadius = dp(radiusDp).toFloat()
+    }
+
+    /**
+     * The "极光玻璃" page: a solid base with soft radial glows (violet top-left, pink top-right, blue
+     * bottom-right at night; pale lavender / sky glows in daylight). Cards are translucent, so this is
+     * what shows through them as glass. Pure GradientDrawables: no bitmaps, no software layers.
+     */
+    private fun pageBackground(): android.graphics.drawable.Drawable {
+        val w = resources.displayMetrics.widthPixels.takeIf { it > 0 } ?: dp(1280)
+        val base = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(BG)
+        }
+        fun glow(color: Int, radiusFraction: Float, cx: Float, cy: Float) = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            colors = intArrayOf(color, color and 0x00FFFFFF)
+            gradientRadius = (w * radiusFraction).toInt().coerceAtLeast(1).toFloat()
+            setGradientCenter(cx, cy)
+        }
+        val layers = if (resolvedNight) arrayOf(
+            base,
+            glow(Color.argb(0x4D, 0xA7, 0x8B, 0xFA), 0.56f, 0.08f, 0.0f),
+            glow(Color.argb(0x30, 0xF4, 0x72, 0xB6), 0.42f, 0.96f, 0.06f),
+            glow(Color.argb(0x40, 0x38, 0xBD, 0xF8), 0.62f, 0.88f, 1.0f),
+        ) else arrayOf(
+            base,
+            glow(Color.argb(0x66, 0xC4, 0xB5, 0xFD), 0.95f, 0.10f, 0.0f),
+            glow(Color.argb(0x4D, 0x93, 0xC5, 0xFD), 0.85f, 0.90f, 0.98f),
+        )
+        return LayerDrawable(layers)
+    }
+
     /** A status dot. */
     private fun circle(color: Int) = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
@@ -3366,6 +3407,10 @@ class DiPlayActivity : ComponentActivity() {
      * `uiMode` never reports night — picking either one left the page light no matter how dark the cabin
      * was (owner report, 2026-10-18). `AMBIENT` now follows the light sensor against the saved threshold,
      * and `SYSTEM` falls back to `uiMode` only when there is no sensor or no reading yet.
+     *
+     * 极光玻璃: on a head unit with no ambient light sensor (the CS11) `AMBIENT` — the default — resolves
+     * to the dark midnight palette instead of `uiMode`, which this firmware never reports as night. The
+     * daylight variant is still one tap away (固定白天) or via the system theme (跟随 Android 系统).
      */
     private val resolvedNight: Boolean
         get() = when (AirPlayPersistence.loadCarPlayNightMode(this)) {
@@ -3373,7 +3418,7 @@ class DiPlayActivity : ComponentActivity() {
             CarPlayNightMode.NIGHT -> true
             CarPlayNightMode.SYSTEM -> systemNight
             CarPlayNightMode.AMBIENT ->
-                if (ambientSensorAvailable) ambientNight else systemNight
+                if (ambientSensorAvailable) ambientNight else true
         }
 
     private val systemNight: Boolean
@@ -3431,6 +3476,7 @@ class DiPlayActivity : ComponentActivity() {
     private val BORDER get() = nightPalette.cardBorder
     private val CONTROL_BORDER get() = nightPalette.controlBorder
     private val ACCENT get() = nightPalette.accent
+    private val ACCENT_END get() = nightPalette.accentEnd
     private val ACCENT_SOFT get() = nightPalette.accentSoft
     private val BUTTON_TEXT get() = nightPalette.buttonText
     private val TEXT get() = nightPalette.textPrimary

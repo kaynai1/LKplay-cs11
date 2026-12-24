@@ -252,14 +252,27 @@ class AppUpdateClient(private val context: Context) {
         val keyStore = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null) }
         val factory = CertificateFactory.getInstance("X.509")
         var count = 0
-        context.assets.open(CA_ASSET).use { input ->
-            val certs = factory.generateCertificates(input)
-            for (cert in certs) {
-                if (cert is X509Certificate) {
-                    keyStore.setCertificateEntry("ca-$count", cert)
-                    count++
-                }
+        // API 19's CertificateFactory.generateCertificates() does not read a PEM bundle (it came back
+        // empty on the emulator), so split the PEM blocks and decode each DER certificate ourselves.
+        val pem = context.assets.open(CA_ASSET).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val begin = "-----BEGIN CERTIFICATE-----"
+        val end = "-----END CERTIFICATE-----"
+        var index = 0
+        while (true) {
+            val start = pem.indexOf(begin, index)
+            if (start < 0) break
+            val stop = pem.indexOf(end, start)
+            if (stop < 0) break
+            val body = pem.substring(start + begin.length, stop).replace(Regex("\\s+"), "")
+            val cert = runCatching {
+                val der = android.util.Base64.decode(body, android.util.Base64.DEFAULT)
+                factory.generateCertificate(java.io.ByteArrayInputStream(der))
+            }.getOrNull()
+            if (cert is X509Certificate) {
+                keyStore.setCertificateEntry("ca-$count", cert)
+                count++
             }
+            index = stop + end.length
         }
         if (count == 0) throw IllegalStateException("no CA certificates in $CA_ASSET")
         val trustFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())

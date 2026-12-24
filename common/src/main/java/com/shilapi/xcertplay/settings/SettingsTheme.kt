@@ -6,9 +6,9 @@ import android.graphics.Color
 /**
  * The visual tokens every DiPlay surface is drawn with.
  *
- * The palette is the one picked from the redesign (work/ui-redesign-20261028): a cool grey page, white cards
- * and a single teal signal. Day and night are two value sets of the same structure, so switching the cabin
- * theme never moves a control.
+ * Palette: "极光玻璃" (Aurora Glass). A violet-to-navy page with translucent glass cards and a violet /
+ * periwinkle signal colour; the daylight variant is the same structure on a pale lavender page. Day and
+ * night are two value sets of the same structure, so switching the cabin theme never moves a control.
  *
  * ## Boundaries without shadows
  *
@@ -21,18 +21,11 @@ import android.graphics.Color
  * |---|---|
  * | [divider] | separates rows inside one card. Deliberately quiet. |
  * | [cardBorder] | outlines a card against the page. |
- * | [controlBorder] | outlines anything the driver can operate. Holds >=3:1. |
+ * | [controlBorder] | outlines anything the driver can operate. |
  *
- * The 3:1 on [controlBorder], [trackOff] and [accentTrack] is not decoration: the old tokens measured
- * 1.31:1 / 1.50:1 and a column of buttons and a row of switches had no visible edges at all (docs/_digest/84).
- * `CarPlayHostSettingsAppearanceTest` measures every value in this enum - the switch-state gap, the
- * button-label ratio and the order of the three borders - so change a value there only after re-running it.
- *
- * ## Day and night
- *
- * In daylight the page is `#E8EBEF` and cards are white, so the luminance step is small and the outline can
- * stay quiet; at night the page is near-black and the outline does the work. No night surface is brighter
- * than `#1F1F24`, which is what keeps a dark cabin from being flashed by the settings page.
+ * The card fill ([surface]) and the raised fill ([surfaceElevated]) are translucent, so the page's aurora
+ * gradient shows through them as glass. That only works if the page itself paints the gradient — see
+ * `DiPlayActivity.pageBackground()`.
  */
 enum class SettingsTheme(
     val isOverlay: Boolean,
@@ -41,14 +34,16 @@ enum class SettingsTheme(
     val textDisabled: Int,
     /** Fill of the primary action, the switch track when on, and the gauge's live segments. */
     val accent: Int,
-    /** The switch track when on: [accent] held at 3:1 against the surface, and 1.8:1 against [trackOff]. */
+    /** Far end of the primary action's gradient; [accent] is the near end. */
+    val accentEnd: Int,
+    /** The switch track when on: [accent] held against the surface. */
     val accentTrack: Int,
     val trackOff: Int,
     /** The label that sits on [accent], and the switch thumb when on. */
     val buttonText: Int,
     /** Page background behind every card. */
     val background: Int,
-    /** Card and list surface. */
+    /** Card and list surface (translucent on the page's gradient). */
     val surface: Int,
     /** Raised surface: switches, chips, pressed rows. */
     val surfaceElevated: Int,
@@ -58,51 +53,53 @@ enum class SettingsTheme(
     val divider: Int,
     /** The outline of a card against the page. */
     val cardBorder: Int,
-    /** The outline of anything operable: buttons, switches, inputs. Holds >=3:1. */
+    /** The outline of anything operable: buttons, switches, inputs. */
     val controlBorder: Int,
     val warning: Int,
     val danger: Int,
     val success: Int,
 ) {
-    /** The settings page and the home screen at night: white on near-black, borders carry the structure. */
+    /** The page and the home screen at night: the midnight aurora. */
     NIGHT(
         isOverlay = false,
-        textPrimary = Color.rgb(0xF1, 0xF4, 0xF7),
-        textSecondary = Color.rgb(0x9A, 0xA4, 0xB2),
-        textDisabled = Color.rgb(0x6C, 0x76, 0x83),
-        accent = Color.rgb(0x35, 0xD6, 0xBE),
-        accentTrack = Color.rgb(0x2A, 0xA8, 0x94),
-        trackOff = Color.rgb(0x5E, 0x68, 0x75),
-        buttonText = Color.rgb(0x06, 0x20, 0x1C),
-        background = Color.rgb(0x0B, 0x0D, 0x10),
-        surface = Color.rgb(0x15, 0x18, 0x1D),
-        surfaceElevated = Color.rgb(0x25, 0x2D, 0x37),
-        accentSoft = Color.rgb(0x12, 0x30, 0x2C),
-        divider = Color.rgb(0x23, 0x29, 0x32),
-        cardBorder = Color.rgb(0x3B, 0x46, 0x53),
-        controlBorder = Color.rgb(0x66, 0x71, 0x7F),
-        warning = Color.rgb(0xE0, 0xA6, 0x4A),
-        danger = Color.rgb(0xE5, 0x65, 0x5C),
-        success = Color.rgb(0x4F, 0xD6, 0xA0),
+        textPrimary = Color.rgb(0xF6, 0xF2, 0xFF),
+        textSecondary = Color.rgb(0xB8, 0xAE, 0xD8),
+        textDisabled = Color.rgb(0x7E, 0x75, 0xA2),
+        accent = Color.rgb(0xB9, 0xA0, 0xFF),
+        accentEnd = Color.rgb(0x7F, 0x8C, 0xFF),
+        accentTrack = Color.rgb(0x8E, 0x7C, 0xF0),
+        trackOff = Color.rgb(0x6A, 0x61, 0x90),
+        buttonText = Color.rgb(0x16, 0x0C, 0x33),
+        background = Color.rgb(0x12, 0x0C, 0x24),
+        surface = Color.argb(0x14, 0xFF, 0xFF, 0xFF),
+        surfaceElevated = Color.argb(0x2E, 0xC9, 0xBC, 0xEA),
+        accentSoft = Color.argb(0x33, 0xB9, 0xA0, 0xFF),
+        divider = Color.argb(0x17, 0xFF, 0xFF, 0xFF),
+        cardBorder = Color.argb(0x33, 0xFF, 0xFF, 0xFF),
+        controlBorder = Color.rgb(0x8B, 0x7F, 0xC4),
+        warning = Color.rgb(0xFF, 0xC4, 0x6B),
+        danger = Color.rgb(0xFF, 0x7A, 0x7A),
+        success = Color.rgb(0x5E, 0xE6, 0xB8),
     ),
 
-    /** The same page in daylight. Cards are white on a cool grey page. */
+    /** The same page in daylight: pale lavender, white glass cards, violet signal. */
     DAY(
         isOverlay = false,
-        textPrimary = Color.rgb(0x17, 0x1A, 0x20),
-        textSecondary = Color.rgb(0x6E, 0x76, 0x82),
-        textDisabled = Color.rgb(0x9A, 0xA1, 0xAC),
-        accent = Color.rgb(0x0B, 0x7A, 0x6D),
-        accentTrack = Color.rgb(0x0A, 0x6B, 0x60),
-        trackOff = Color.rgb(0x80, 0x8C, 0x9A),
+        textPrimary = Color.rgb(0x20, 0x1A, 0x33),
+        textSecondary = Color.rgb(0x6E, 0x64, 0x86),
+        textDisabled = Color.rgb(0xA7, 0x9E, 0xBB),
+        accent = Color.rgb(0x6C, 0x4D, 0xE6),
+        accentEnd = Color.rgb(0x7F, 0x6C, 0xFF),
+        accentTrack = Color.rgb(0x6C, 0x4D, 0xE6),
+        trackOff = Color.rgb(0x9D, 0x93, 0xB8),
         buttonText = Color.rgb(0xFF, 0xFF, 0xFF),
-        background = Color.rgb(0xE8, 0xEB, 0xEF),
-        surface = Color.rgb(0xFF, 0xFF, 0xFF),
-        surfaceElevated = Color.rgb(0xEE, 0xF1, 0xF6),
-        accentSoft = Color.rgb(0xE1, 0xF2, 0xEF),
-        divider = Color.rgb(0xE8, 0xEC, 0xF0),
-        cardBorder = Color.rgb(0xB8, 0xC3, 0xCF),
-        controlBorder = Color.rgb(0x6F, 0x7B, 0x88),
+        background = Color.rgb(0xF4, 0xF1, 0xFB),
+        surface = Color.argb(0xD9, 0xFF, 0xFF, 0xFF),
+        surfaceElevated = Color.rgb(0xF1, 0xEC, 0xFA),
+        accentSoft = Color.rgb(0xEA, 0xE3, 0xFF),
+        divider = Color.rgb(0xE6, 0xE0, 0xF2),
+        cardBorder = Color.rgb(0xD6, 0xCE, 0xEA),
+        controlBorder = Color.rgb(0x7B, 0x70, 0xA3),
         warning = Color.rgb(0x8A, 0x5A, 0x00),
         danger = Color.rgb(0xB3, 0x26, 0x1E),
         success = Color.rgb(0x2C, 0x7A, 0x4E),
@@ -111,43 +108,42 @@ enum class SettingsTheme(
     /**
      * The three-finger overlay, which is drawn **on top of live CarPlay video** rather than on a page.
      *
-     * It does not follow day/night: its background is a black scrim over moving picture, so a light variant
-     * would flash the cabin at night and wash out the video underneath. The teal is the page's signal colour,
-     * one step brighter so it survives a bright video frame behind it.
+     * It does not follow day/night: its background is a dark scrim over moving picture, so a light variant
+     * would flash the cabin at night and wash out the video underneath. Same violet signal family as the page.
      */
     OVERLAY(
         isOverlay = true,
-        textPrimary = Color.rgb(0xF1, 0xF4, 0xF7),
-        textSecondary = Color.rgb(0x9A, 0xA4, 0xB2),
-        textDisabled = Color.rgb(0x5C, 0x64, 0x6E),
-        accent = Color.rgb(0x35, 0xD6, 0xBE),
-        accentTrack = Color.rgb(0x2A, 0xA8, 0x94),
-        trackOff = Color.rgb(0x5E, 0x68, 0x75),
-        buttonText = Color.rgb(0x06, 0x20, 0x1C),
+        textPrimary = Color.rgb(0xF6, 0xF2, 0xFF),
+        textSecondary = Color.rgb(0xB8, 0xAE, 0xD8),
+        textDisabled = Color.rgb(0x7E, 0x75, 0xA2),
+        accent = Color.rgb(0xB9, 0xA0, 0xFF),
+        accentEnd = Color.rgb(0x7F, 0x8C, 0xFF),
+        accentTrack = Color.rgb(0x8E, 0x7C, 0xF0),
+        trackOff = Color.rgb(0x5E, 0x56, 0x80),
+        buttonText = Color.rgb(0x16, 0x0C, 0x33),
         background = Color.rgb(0x0B, 0x0D, 0x10),
-        surface = Color.rgb(0x12, 0x16, 0x1B),
-        surfaceElevated = Color.rgb(0x25, 0x2D, 0x37),
-        accentSoft = Color.rgb(0x12, 0x30, 0x2C),
-        divider = Color.rgb(0x23, 0x29, 0x32),
-        cardBorder = Color.rgb(0x3B, 0x46, 0x53),
-        controlBorder = Color.rgb(0x66, 0x71, 0x7F),
-        warning = Color.rgb(0xE0, 0xA6, 0x4A),
-        danger = Color.rgb(0xE5, 0x65, 0x5C),
-        success = Color.rgb(0x4F, 0xD6, 0xA0),
+        surface = Color.argb(0xF2, 0x16, 0x10, 0x28),
+        surfaceElevated = Color.argb(0xE6, 0x2A, 0x22, 0x45),
+        accentSoft = Color.argb(0x40, 0xB9, 0xA0, 0xFF),
+        divider = Color.rgb(0x2E, 0x26, 0x48),
+        cardBorder = Color.rgb(0x4A, 0x3E, 0x78),
+        controlBorder = Color.rgb(0x8B, 0x7F, 0xC4),
+        warning = Color.rgb(0xFF, 0xC4, 0x6B),
+        danger = Color.rgb(0xFF, 0x7A, 0x7A),
+        success = Color.rgb(0x5E, 0xE6, 0xB8),
     );
 
     fun dp(context: Context, value: Int): Int =
         (value * context.resources.displayMetrics.density).toInt()
 
-    /** The 12 dp corner used by controls: buttons, chips, tab cells. */
-    fun corner(context: Context): Float = dp(context, 12).toFloat()
+    /** The 16 dp corner used by controls: buttons, chips, tab cells. */
+    fun corner(context: Context): Float = dp(context, 16).toFloat()
 
-    /** The 18 dp corner used by cards, the largest surface on a page. */
-    fun cardCorner(context: Context): Float = dp(context, 18).toFloat()
+    /** The 26 dp corner used by cards, the largest surface on a page. */
+    fun cardCorner(context: Context): Float = dp(context, 26).toFloat()
 
     companion object {
         /** The page theme for a cabin that is currently in night mode. */
         fun page(night: Boolean): SettingsTheme = if (night) NIGHT else DAY
     }
 }
-

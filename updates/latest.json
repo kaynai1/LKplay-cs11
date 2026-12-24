@@ -1,10 +1,10 @@
 {
-  "versionCode": 44,
-  "versionName": "0.2.24-cs11",
-  "tag": "v0.2.24-cs11",
-  "apk": "LKplay-CS11-0.2.24-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.24-cs11/LKplay-CS11-0.2.24-cs11.apk",
-  "size": 8957366,
-  "sha256": "f48dcc8cd1182bc62105a22a20e6155791f74f4d604b1a2ebe0d0f3dfe31a443",
-  "notes": "0.2.24-cs11: 启动即安装崩溃记录（/sdcard/DiPlay/crash-last.txt）；麦克风输入源/增益设置；车机媒体中心音乐源注册（封面/媒体键）；默认简体中文；修复检查更新 TLS（API 19 手动解析内置 CA）。"
+  "versionCode": 45,
+  "versionName": "0.2.25-cs11",
+  "tag": "v0.2.25-cs11",
+  "apk": "LKplay-CS11-0.2.25-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.25-cs11/LKplay-CS11-0.2.25-cs11.apk",
+  "size": 8958302,
+  "sha256": "adf620647b6b215a1dce866c1f887cd53a60914eb1b360860eaf7a89f0505676",
+  "notes": "0.2.25-cs11：全新「极光玻璃」界面——紫蓝渐变玻璃卡片、紫/钴蓝强调色、首页玻璃光球状态；保留日夜切换（默认深色，可在显示与性能里切换固定白天）。"
 }

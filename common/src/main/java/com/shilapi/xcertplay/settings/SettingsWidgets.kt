@@ -201,8 +201,14 @@ object SettingsWidgets {
             ButtonStyle.SECONDARY -> theme.controlBorder
         }
         background = GradientDrawable().apply {
-            setColor(fill)
-            cornerRadius = theme.corner(context)
+            if (style == ButtonStyle.PRIMARY) {
+                // 极光玻璃：主按钮用紫 → 蓝紫的轻微渐变，和首页仪表光球同一色系。
+                orientation = GradientDrawable.Orientation.TL_BR
+                colors = intArrayOf(theme.accent, theme.accentEnd)
+            } else {
+                setColor(fill)
+            }
+            cornerRadius = if (style == ButtonStyle.PRIMARY) theme.dp(context, 18).toFloat() else theme.corner(context)
             setStroke(theme.dp(context, 1), stroke)
         }
         if (minHeightDp > 0) minHeight = theme.dp(context, minHeightDp)
