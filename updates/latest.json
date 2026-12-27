@@ -1,10 +1,10 @@
 {
-  "versionCode": 50,
-  "versionName": "0.2.30-cs11",
-  "tag": "v0.2.30-cs11",
-  "apk": "LKplay-CS11-0.2.30-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.30-cs11/LKplay-CS11-0.2.30-cs11.apk",
-  "size": 8963313,
-  "sha256": "6deaabf1360c69dad14ffd0dde4826d452f52b52fbc964907a74f9181e04c1e7",
-  "notes": "0.2.30-cs11：修复通话时车机麦克风没声音——CS11 上默认不再给通话采集挂软件 AEC/NS 回声消除链、不再强制切换 MODE_IN_COMMUNICATION（与 EasyPlay 一致），恢复车机麦克风上行；需要时可 setprop debug.diplay.mic_effects 1 / debug.diplay.mic_mode 1 打开对比。"
+  "versionCode": 51,
+  "versionName": "0.2.31-cs11",
+  "tag": "v0.2.31-cs11",
+  "apk": "LKplay-CS11-0.2.31-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.31-cs11/LKplay-CS11-0.2.31-cs11.apk",
+  "size": 8965895,
+  "sha256": "f39713ea99062e3f479392d70f7fd927e5438bf3a3042a71d54e1f2d60bbcac9",
+  "notes": "0.2.31-cs11：对齐 EasyPlay——CS11 麦克风自动音源改为 MIC 优先（失败再回退）；新增「音乐音量」「导航播报音量」两个独立软件音量（设置 → 音频路由，0–100%，与车机音量相乘）。"
 }

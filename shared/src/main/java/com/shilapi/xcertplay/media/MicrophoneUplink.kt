@@ -217,7 +217,13 @@ internal class MicrophoneUplink(
     private fun sourceCandidates(primary: Int): List<Int> {
         val preferred = MicrophoneSources.sanitize(preferredSource)
         val chosen = if (preferred == MicrophoneSources.AUTO) emptyList() else listOf(preferred)
-        return (chosen + sourceLadder(primary) + MicrophoneSources.automatic()).distinct()
+        // CS11：严格按 EasyPlay 的自动候选顺序——车机上已验证的是 MIC 音源，先试它再回退到本机阶梯；
+        // 其它设备保持原顺序（主音源优先，自动候选兜底）。
+        return if (MicrophoneSources.isCs11Device()) {
+            (chosen + MicrophoneSources.automatic() + sourceLadder(primary)).distinct()
+        } else {
+            (chosen + sourceLadder(primary) + MicrophoneSources.automatic()).distinct()
+        }
     }
 
     private fun sourceLadder(primary: Int): List<Int> = listOf(

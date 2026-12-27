@@ -53,6 +53,10 @@ internal class AudioFocusCoordinator(
     private val manager = context?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val active = LinkedHashMap<AudioTrack, Entry>()
     private var held = false
+    /** 用户设置的软件音量（EasyPlay 的「音乐与导航音量」）：0..1。 */
+    private var mediaGain = 1f
+    private var navigationGain = 1f
+    private var duckScale = 1f
     private var requestedChannel: AudioChannel? = null
     private val listener = AudioManager.OnAudioFocusChangeListener { change ->
         synchronized(this) {
@@ -71,8 +75,8 @@ internal class AudioFocusCoordinator(
                 runCatching { report("Audio: focus change=$change activeTracks=${active.size}") }
             }
             when (change) {
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> setVolume(DUCKED_VOLUME)
-                AudioManager.AUDIOFOCUS_GAIN -> setVolume(FULL_VOLUME)
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> setDuckScale(DUCKED_VOLUME)
+                AudioManager.AUDIOFOCUS_GAIN -> setDuckScale(FULL_VOLUME)
                 // Keep CarPlay audio running on permanent or transient loss. Some head units
                 // do not send a later gain callback after taking focus back.
             }
@@ -81,8 +85,9 @@ internal class AudioFocusCoordinator(
 
     @Synchronized
     fun acquire(track: AudioTrack, channel: AudioChannel, streamType: Int = AudioManager.STREAM_MUSIC) {
-        if (!enabled || manager == null) return
         active[track] = Entry(channel, streamType)
+        applyVolume(track)
+        if (!enabled || manager == null) return
         refreshRequest()
     }
 
@@ -128,8 +133,32 @@ internal class AudioFocusCoordinator(
         held = false
     }
 
-    private fun setVolume(volume: Float) {
-        active.keys.forEach { track -> runCatching { track.setStereoVolume(volume, volume) } }
+    /** 音乐/导航软件音量（0..100%），对应 EasyPlay「音乐与导航音量」对话框的 setAudioVolumes。 */
+    @Synchronized
+    fun setVolumes(mediaPercent: Int, navigationPercent: Int) {
+        mediaGain = mediaPercent.coerceIn(0, 100) / 100f
+        navigationGain = navigationPercent.coerceIn(0, 100) / 100f
+        applyAll()
+    }
+
+    private fun setDuckScale(scale: Float) {
+        duckScale = scale
+        applyAll()
+    }
+
+    private fun applyAll() {
+        active.keys.toList().forEach { track -> applyVolume(track) }
+    }
+
+    private fun applyVolume(track: AudioTrack) {
+        val entry = active[track] ?: return
+        val userGain = when (entry.channel) {
+            AudioChannel.MEDIA -> mediaGain
+            AudioChannel.NAVIGATION -> navigationGain
+            else -> 1f
+        }
+        val effective = (userGain * duckScale).coerceIn(0f, 1f)
+        runCatching { track.setStereoVolume(effective, effective) }
     }
 
     // A call must win the focus even while music keeps its track open: the ROM derives its volume key
@@ -175,6 +204,10 @@ class AndroidMediaSink(
     private val navigationStreamType: Int = AudioChannelMapper.DEFAULT_NAVIGATION_STREAM_TYPE,
     onScreenStreamActiveChanged: ((Int, Boolean) -> Unit)? = null,
     private val mediaBufferMillis: Int = MediaAudioBuffer.DEFAULT_MILLIS,
+    /** 「音乐音量」软件增益百分比（0–100，默认 100），对齐 EasyPlay LegacyAudioSettings。 */
+    private val mediaVolumePercent: Int = 100,
+    /** 「导航播报音量」软件增益百分比（0–100，默认 100）。 */
+    private val navigationVolumePercent: Int = 100,
     /** 「麦克风输入源」设置（[MicrophoneSources]），0 = 自动。 */
     private val microphoneSource: Int = MicrophoneSources.AUTO,
     /** 「麦克风增益」设置（[MicrophoneGain]），80–200%，默认 100%。 */
@@ -198,7 +231,9 @@ class AndroidMediaSink(
         appContext,
         audioFocusEnabled,
         onAudioDiagnostic,
-    )
+    ).apply {
+        setVolumes(mediaVolumePercent, navigationVolumePercent)
+    }
     private val screenStateLock = Any()
     private val activeScreenTypes = mutableSetOf<Int>()
     private val defaultSurface = surface

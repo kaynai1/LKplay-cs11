@@ -2076,6 +2076,8 @@ class CarPlayHostActivity : ComponentActivity() {
             mediaBufferMillis = AirPlayPersistence.loadMediaBufferMillis(this),
             microphoneSource = AirPlayPersistence.loadMicrophoneSource(this),
             microphoneGainPercent = AirPlayPersistence.loadMicrophoneGainPercent(this),
+            mediaVolumePercent = AirPlayPersistence.loadMediaVolumePercent(this),
+            navigationVolumePercent = AirPlayPersistence.loadNavigationVolumePercent(this),
             onAudioDiagnostic = { message ->
                 if (message.startsWith("Microphone: ")) {
                     AsyncDiagnosticLog.append(diagnosticLog, message)

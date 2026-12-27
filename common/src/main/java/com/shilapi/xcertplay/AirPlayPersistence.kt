@@ -52,6 +52,10 @@ object AirPlayPersistence {
     private const val KEY_MICROPHONE_GAIN_PERCENT = "microphone_gain_percent"
     private const val KEY_NAVIGATION_AUDIO_CHANNEL = "navigation_audio_channel"
     private const val KEY_CALL_AUDIO_CHANNEL = "call_audio_channel"
+    /** 音乐软件音量百分比（0–100，默认 100）；对齐 EasyPlay mediaVolumePercent。 */
+    private const val KEY_MEDIA_VOLUME_PERCENT = "media_volume_percent"
+    /** 导航播报软件音量百分比（0–100，默认 100）；对齐 EasyPlay navigationVolumePercent。 */
+    private const val KEY_NAVIGATION_VOLUME_PERCENT = "navigation_volume_percent"
     private const val KEY_NAVIGATION_STREAM_TYPE = "navigation_stream_type"
     private const val KEY_WIRELESS_ENABLED = "wireless_enabled"
     private const val KEY_WIRELESS_HOTSPOT_MODE = "wireless_hotspot_mode"
@@ -241,6 +245,24 @@ object AirPlayPersistence {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putInt(KEY_MEDIA_AUDIO_CHANNEL, channel.takeIf { it in AUDIO_CHANNELS } ?: 0)
             .apply()
+    }
+
+    fun loadMediaVolumePercent(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getInt(KEY_MEDIA_VOLUME_PERCENT, 100).coerceIn(0, 100)
+
+    fun saveMediaVolumePercent(context: Context, percent: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_MEDIA_VOLUME_PERCENT, percent.coerceIn(0, 100)).apply()
+    }
+
+    fun loadNavigationVolumePercent(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getInt(KEY_NAVIGATION_VOLUME_PERCENT, 100).coerceIn(0, 100)
+
+    fun saveNavigationVolumePercent(context: Context, percent: Int) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(KEY_NAVIGATION_VOLUME_PERCENT, percent.coerceIn(0, 100)).apply()
     }
 
     fun loadMicrophoneSource(context: Context): Int = MicrophoneSources.sanitize(

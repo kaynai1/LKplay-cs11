@@ -1886,6 +1886,9 @@ class DiPlayActivity : ComponentActivity() {
             // CS11: 对齐 EasyPlay 的「麦克风输入源」「麦克风增益」，麦克风被占用或音量偏小时可手动调整。
             microphoneSourceControl(card)
             microphoneGainControl(card)
+            // EasyPlay「音乐与导航音量」：音乐/导航两个软件音量分别可调。
+            volumePercentControl(card, "音乐音量", { AirPlayPersistence.loadMediaVolumePercent(this) }, { AirPlayPersistence.saveMediaVolumePercent(this, it) })
+            volumePercentControl(card, "导航播报音量", { AirPlayPersistence.loadNavigationVolumePercent(this) }, { AirPlayPersistence.saveNavigationVolumePercent(this, it) })
             // The head unit can keep the microphone for its own voice assistant, and CarPlay voice
             // input then fails silently; the hint below says so. The live AVAILABLE/BLOCKED badge is not
             // probed from this screen any more:
@@ -2265,6 +2268,55 @@ class DiPlayActivity : ComponentActivity() {
         parent.addView(label(getString(R.string.wifi_direct_channel_description), 15, MUTED).apply {
             setPadding(0, dp(6), 0, dp(12))
         })
+    }
+
+    /**
+     * 「音乐音量」「导航播报音量」：0–100%，对应 EasyPlay 的「音乐与导航音量」对话框。
+     * 作为软件增益乘在对应通道的 AudioTrack 上（与车机硬件音量相乘），两边可分别调整。
+     */
+    private fun volumePercentControl(
+        parent: LinearLayout,
+        title: String,
+        load: () -> Int,
+        save: (Int) -> Unit,
+    ) {
+        fun summary(percent: Int) = "$title：$percent%"
+        val control = button(summary(load()), false) {}
+        control.setOnClickListener {
+            val current = load()
+            val box = column().apply { setPadding(dp(24), dp(12), dp(24), dp(4)) }
+            val valueLabel = label(summary(current), 15, TEXT, true)
+            val seek = SeekBar(this).apply {
+                max = 100
+                progress = current.coerceIn(0, 100)
+            }
+            seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    valueLabel.text = summary(progress)
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
+            box.addView(valueLabel)
+            box.addView(seek)
+            box.addView(label("0% 为静音；与车机音量旋钮相乘，下次连接生效。", 13, MUTED).apply {
+                setPadding(0, dp(8), 0, dp(4))
+            })
+            AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(box)
+                .setPositiveButton(getString(R.string.save)) { _, _ ->
+                    val value = seek.progress.coerceIn(0, 100)
+                    if (value != current) {
+                        save(value)
+                        control.text = summary(value)
+                        markNeedsReconnect()
+                    }
+                }
+                .setNegativeButton(getString(R.string.cancel), null)
+                .show()
+        }
+        parent.addView(control, matchButton(10, 60))
     }
 
     /**
