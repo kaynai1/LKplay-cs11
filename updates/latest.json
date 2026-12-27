@@ -1,10 +1,10 @@
 {
-  "versionCode": 49,
-  "versionName": "0.2.29-cs11",
-  "tag": "v0.2.29-cs11",
-  "apk": "LKplay-CS11-0.2.29-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.29-cs11/LKplay-CS11-0.2.29-cs11.apk",
-  "size": 8963068,
-  "sha256": "21e6cca2d3b760ea4251c74d57898d8aaa1fc39034a336eec3460bd6c84c9f1e",
-  "notes": "0.2.29-cs11：修复点击「开始连接」时崩溃（NoSuchMethodError: Canvas.drawArc——旋转弧误用了 API 21 的浮点重载，改用 API 19 可用的 RectF 重载）；含 0.2.28 的车机 AAC 探针禁用与错误兜底页。"
+  "versionCode": 50,
+  "versionName": "0.2.30-cs11",
+  "tag": "v0.2.30-cs11",
+  "apk": "LKplay-CS11-0.2.30-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.30-cs11/LKplay-CS11-0.2.30-cs11.apk",
+  "size": 8963313,
+  "sha256": "6deaabf1360c69dad14ffd0dde4826d452f52b52fbc964907a74f9181e04c1e7",
+  "notes": "0.2.30-cs11：修复通话时车机麦克风没声音——CS11 上默认不再给通话采集挂软件 AEC/NS 回声消除链、不再强制切换 MODE_IN_COMMUNICATION（与 EasyPlay 一致），恢复车机麦克风上行；需要时可 setprop debug.diplay.mic_effects 1 / debug.diplay.mic_mode 1 打开对比。"
 }

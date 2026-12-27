@@ -27,6 +27,14 @@ object MicrophoneSources {
         MediaRecorder.AudioSource.VOICE_COMMUNICATION,
     )
 
+    /** True on the CS11 head unit (API 19, Freescale CS11) — the device the reference adapted by hand. */
+    fun isCs11Device(
+        sdk: Int = Build.VERSION.SDK_INT,
+        manufacturer: String = Build.MANUFACTURER,
+        model: String = Build.MODEL,
+    ): Boolean = sdk == 19 && manufacturer.equals("Freescale", ignoreCase = true) &&
+        model.equals("CS11", ignoreCase = true)
+
     /** Unknown values fall back to [AUTO] instead of failing the session. */
     fun sanitize(source: Int): Int = if (source in SUPPORTED) source else AUTO
 

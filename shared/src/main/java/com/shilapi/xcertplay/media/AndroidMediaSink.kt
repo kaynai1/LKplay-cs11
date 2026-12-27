@@ -409,9 +409,10 @@ class AndroidMediaSink(
     override fun onMicrophoneStarted(id: AudioStreamId, config: MicrophoneConfig) {
         // This callback runs on the downlink thread; microphone failures must not stop playback.
         try {
-            // CS11: MODE_IN_COMMUNICATION may hand the capture to a silent vendor input; it can be
-            // left alone at runtime with `ADB shell setprop debug.diplay.mic_mode 0`.
-            if (config.audioType == "telephony" && debugSwitch("debug.diplay.mic_mode", true)) {
+            // CS11: MODE_IN_COMMUNICATION may hand the capture to a silent vendor input; EasyPlay does not
+            // switch the audio mode for a call, so on the CS11 it stays untouched by default;
+            // `debug.diplay.mic_mode 1` turns it back on for an on-car comparison.
+            if (config.audioType == "telephony" && debugSwitch("debug.diplay.mic_mode", !MicrophoneSources.isCs11Device())) {
                 enterCommunicationMode(id)
             }
             val uplink = microphoneUplinks.computeIfAbsent(id) {

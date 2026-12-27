@@ -186,9 +186,10 @@ internal class MicrophoneUplink(
         opusEncoder = nextEncoder
         return try {
             // CS11: with the voice effects chain attached the telephony capture returns near-silence
-            // (microphone level peak ~5 while the caller hears nothing), so it can be switched off at
-            // runtime with `ADB shell setprop debug.diplay.mic_effects 0` for an on-car comparison.
-            if (config.audioType == "telephony" && debugSwitch("debug.diplay.mic_effects", true)) {
+            // (microphone level peak ~5 while the caller hears nothing). EasyPlay never enables software
+            // AEC/NS on its call input either, so on the CS11 the chain is off by default;
+            // `debug.diplay.mic_effects 1` turns it back on for an on-car comparison.
+            if (config.audioType == "telephony" && debugSwitch("debug.diplay.mic_effects", !MicrophoneSources.isCs11Device())) {
                 effects = voiceEffects(nextRecorder.audioSessionId)
             }
             nextRecorder.startRecording()
