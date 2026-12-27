@@ -243,7 +243,9 @@ class GaugeView @JvmOverloads constructor(
             stroke.strokeWidth = 3.5f * density
             stroke.strokeCap = Paint.Cap.ROUND
             val halo = ballRadius * 1.04f
-            canvas.drawArc(cx - halo, cy - halo, cx + halo, cy + halo, spinAngle - 90f, SPIN_SWEEP, false, stroke)
+            // API 19 只有 RectF 版 drawArc；浮点四角重载是 API 21 才有的（车机上直接 NoSuchMethodError）。
+            rect.set(cx - halo, cy - halo, cx + halo, cy + halo)
+            canvas.drawArc(rect, spinAngle - 90f, SPIN_SWEEP, false, stroke)
         }
     }
 
