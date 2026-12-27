@@ -110,10 +110,9 @@ internal class MicrophoneUplink(
             runCatching { onDiagnostic(message) }
         }
         val bufferSize = maxOf(minBuffer * 2, config.frameBytes * 4)
-        // The car keeps its own always-on voice assistant on the microphone, and this 4.4 audio HAL
-        // answers a competing capture with ERROR_INVALID_OPERATION (-3) on the first read. Walk the
-        // source ladder and keep the first source that actually returns samples.
-        val probe = ByteArray(minOf(config.frameBytes, MIN_READ_BYTES))
+        // 对齐 EasyPlay（MicrophoneUplink.createRecorder）：不做试读探测——CS11 的 HAL 第一次 read 常返回
+        // ERROR_INVALID_OPERATION(-3)，但 AudioRecord 本身可用；改为看构造/状态/startRecording 后的
+        // recordingState。真正读失败由 capture() 的重试恢复处理。
         var chosen: AudioRecord? = null
         Log.i(
             TAG,
@@ -135,15 +134,15 @@ internal class MicrophoneUplink(
                 candidateRecorder.release()
                 continue
             }
-            val read = try {
+            val started = try {
                 candidateRecorder.startRecording()
-                candidateRecorder.read(probe, 0, probe.size)
+                candidateRecorder.recordingState == AudioRecord.RECORDSTATE_RECORDING
             } catch (error: Exception) {
-                Log.e(TAG, "microphone probe failed source=$candidate", error)
-                -1
+                Log.e(TAG, "microphone startRecording failed source=$candidate", error)
+                false
             }
-            Log.i(TAG, "microphone probe source=$candidate rate=${config.sampleRate} result=$read")
-            if (read >= 0) {
+            Log.i(TAG, "microphone candidate source=$candidate rate=${config.sampleRate} recording=$started")
+            if (started) {
                 chosen = candidateRecorder
                 break
             }
@@ -192,7 +191,7 @@ internal class MicrophoneUplink(
             if (config.audioType == "telephony" && debugSwitch("debug.diplay.mic_effects", !MicrophoneSources.isCs11Device())) {
                 effects = voiceEffects(nextRecorder.audioSessionId)
             }
-            nextRecorder.startRecording()
+            // startRecording() 已在候选循环里调用并确认 recordingState=RECORDING。
             stats.started(routeType(nextRecorder))
             thread = WorkerThreads.create({ capture(nextRecorder, nextSocket) }, "carplay-mic").apply {
                 isDaemon = true
@@ -284,6 +283,7 @@ internal class MicrophoneUplink(
         var filled = 0
         var levelPeak = 0
         var levelFrames = 0
+        var readRecoveries = 0
         try {
             while (running.get()) {
                 stats.reading()
@@ -291,12 +291,25 @@ internal class MicrophoneUplink(
                 val count = recorder.read(readBuffer, 0, readBuffer.size)
                 stats.read(count)
                 if (count < 0) {
-                    if (running.get()) {
-                        Log.e(TAG, "microphone read failed code=$count")
-                        stats.failure(MicrophoneFailureStage.READ, code = count)
+                    if (!running.get()) return
+                    Log.e(TAG, "microphone read failed code=$count")
+                    // EasyPlay MicrophoneReadRecovery：-3 等可恢复错误先 stop → 等 50ms → 重新 startRecording，
+                    // 最多 3 次；-6（DEAD_OBJECT）不重试。
+                    if (readRecoveries < 3 && count != -6) {
+                        readRecoveries++
+                        runCatching { recorder.stop() }
+                        try { Thread.sleep(50) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); return }
+                        val restarted = runCatching {
+                            recorder.startRecording()
+                            recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING
+                        }.getOrDefault(false)
+                        Log.i(TAG, "microphone read recovery attempt=$readRecoveries code=$count restarted=$restarted")
+                        if (restarted) continue
                     }
+                    stats.failure(MicrophoneFailureStage.READ, code = count)
                     return
                 }
+                readRecoveries = 0
                 if (count == 0) {
                     stats.flush(routeType = routeInfo)
                     continue

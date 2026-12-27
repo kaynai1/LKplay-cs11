@@ -583,11 +583,10 @@ object VendorClusterBridge {
             // Name the cover after the fixed title, not the frame's: with `cluster_lyrics=0` the raw
             // title may be a lyric line, and a name that changes per line means a new URI per line -
             // exactly what keeps the cluster from settling on a cover (docs/_digest/116 V2-4).
-            val coverTitle = if (!clusterLyricsEnabled()) {
-                stableTitle ?: lastMedia?.title
-            } else {
-                lastMedia?.title
-            }
+            // 封面文件名永远按「这一首歌的固定标题」命名（stableTitle = 本曲第一次看到的标题，即歌名），
+            // 动态歌词模式下 title 每行歌词都会变，若跟着变就会每行生成一个新 Uri，仪表永远定不下来
+            // （EasyPlay 的仪表封面也是整首歌一个 Uri，不随歌词行变化）。
+            val coverTitle = stableTitle ?: lastMedia?.title
             val baseName = carMediaArtworkFileName(coverTitle, lastMedia?.album, lastMedia?.artist)
             val existingName = artworkUri?.lastPathSegment
             if (baseName != null && baseName == existingName &&

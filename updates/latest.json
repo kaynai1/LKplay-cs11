@@ -1,10 +1,10 @@
 {
-  "versionCode": 51,
-  "versionName": "0.2.31-cs11",
-  "tag": "v0.2.31-cs11",
-  "apk": "LKplay-CS11-0.2.31-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.31-cs11/LKplay-CS11-0.2.31-cs11.apk",
-  "size": 8965895,
-  "sha256": "f39713ea99062e3f479392d70f7fd927e5438bf3a3042a71d54e1f2d60bbcac9",
-  "notes": "0.2.31-cs11：对齐 EasyPlay——CS11 麦克风自动音源改为 MIC 优先（失败再回退）；新增「音乐音量」「导航播报音量」两个独立软件音量（设置 → 音频路由，0–100%，与车机音量相乘）。"
+  "versionCode": 52,
+  "versionName": "0.2.32-cs11",
+  "tag": "v0.2.32-cs11",
+  "apk": "LKplay-CS11-0.2.32-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.32-cs11/LKplay-CS11-0.2.32-cs11.apk",
+  "size": 8966262,
+  "sha256": "f5458241456fb60996878634b40b95b33bce3af4cd4f4f6c7667c83b5ec58b66",
+  "notes": "0.2.32-cs11：麦克风采集对齐 EasyPlay——去掉试读探测（CS11 首读 -3 会误杀可用音源），改用 AudioRecord 状态 + recordingState 判定，读失败按 EasyPlay 最多重试恢复 3 次；仪表封面在动态歌词模式下按整首歌固定文件名，不再随歌词行变化而丢封面。"
 }
