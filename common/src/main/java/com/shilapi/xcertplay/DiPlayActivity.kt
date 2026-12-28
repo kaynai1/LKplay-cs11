@@ -704,6 +704,20 @@ class DiPlayActivity : ComponentActivity() {
         renderErrorText?.let { crash ->
             pad.addView(buildHomeCrashBanner(crash), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
         }
+        // 麦克风/音频诊断摘要：打一通电话后回到首页即可截图看到采集/焦点记录（车机没有 adb 时用）。
+        val audioDiagnostics = runCatching { com.shilapi.xcertplay.diagnostics.CrashGuard.recentAudioDiagnostics() }.getOrNull()
+        if (!audioDiagnostics.isNullOrBlank()) {
+            val diagCard = column().apply {
+                setPadding(dp(18), dp(12), dp(18), dp(12))
+                background = roundedR(SURFACE, 22, BORDER)
+            }
+            diagCard.addView(label("最近音频诊断（打一通电话后截图发给开发者）", 14, ACCENT, true))
+            diagCard.addView(label(audioDiagnostics, 10, MUTED).apply {
+                setPadding(0, dp(6), 0, 0)
+                setLineSpacing(dp(1).toFloat(), 1f)
+            })
+            pad.addView(diagCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        }
     }
 
     /** 首页底部显示上一次崩溃/渲染异常的前几行，方便车机上直接截图发给开发者。 */

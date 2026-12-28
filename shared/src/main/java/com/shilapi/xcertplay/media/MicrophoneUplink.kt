@@ -114,6 +114,7 @@ internal class MicrophoneUplink(
         // ERROR_INVALID_OPERATION(-3)，但 AudioRecord 本身可用；改为看构造/状态/startRecording 后的
         // recordingState。真正读失败由 capture() 的重试恢复处理。
         var chosen: AudioRecord? = null
+        var chosenSource = 0
         Log.i(
             TAG,
             "microphone tuning preferredSource=${MicrophoneSources.sanitize(preferredSource)} " +
@@ -144,12 +145,19 @@ internal class MicrophoneUplink(
             Log.i(TAG, "microphone candidate source=$candidate rate=${config.sampleRate} recording=$started")
             if (started) {
                 chosen = candidateRecorder
+                chosenSource = candidate
                 break
             }
             runCatching { candidateRecorder.stop() }
             candidateRecorder.release()
         }
         val nextRecorder = chosen
+        if (nextRecorder != null) {
+            runCatching {
+                onDiagnostic("Microphone: source chosen=$chosenSource audioType=${config.audioType} " +
+                    "preferred=${MicrophoneSources.sanitize(preferredSource)} gain=${MicrophoneGain.sanitize(gainPercent)}% codec=${config.codec}")
+            }
+        }
         if (nextRecorder == null) {
             Log.w(TAG, "microphone unavailable on every source rate=${config.sampleRate}")
             stats.failure(MicrophoneFailureStage.RECORDER_INITIALIZATION)
@@ -304,6 +312,7 @@ internal class MicrophoneUplink(
                             recorder.recordingState == AudioRecord.RECORDSTATE_RECORDING
                         }.getOrDefault(false)
                         Log.i(TAG, "microphone read recovery attempt=$readRecoveries code=$count restarted=$restarted")
+                        runCatching { onDiagnostic("Microphone: read recovery attempt=$readRecoveries code=$count restarted=$restarted") }
                         if (restarted) continue
                     }
                     stats.failure(MicrophoneFailureStage.READ, code = count)

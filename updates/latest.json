@@ -1,10 +1,10 @@
 {
-  "versionCode": 52,
-  "versionName": "0.2.32-cs11",
-  "tag": "v0.2.32-cs11",
-  "apk": "LKplay-CS11-0.2.32-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.32-cs11/LKplay-CS11-0.2.32-cs11.apk",
-  "size": 8966262,
-  "sha256": "f5458241456fb60996878634b40b95b33bce3af4cd4f4f6c7667c83b5ec58b66",
-  "notes": "0.2.32-cs11：麦克风采集对齐 EasyPlay——去掉试读探测（CS11 首读 -3 会误杀可用音源），改用 AudioRecord 状态 + recordingState 判定，读失败按 EasyPlay 最多重试恢复 3 次；仪表封面在动态歌词模式下按整首歌固定文件名，不再随歌词行变化而丢封面。"
+  "versionCode": 53,
+  "versionName": "0.2.33-cs11",
+  "tag": "v0.2.33-cs11",
+  "apk": "LKplay-CS11-0.2.33-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.33-cs11/LKplay-CS11-0.2.33-cs11.apk",
+  "size": 8967669,
+  "sha256": "6304f63fe5da7e05ba97577af3b58e8ba988a1004f0820d29511a42ea07cf7a8",
+  "notes": "0.2.33-cs11：首页新增「最近音频诊断（打一通电话后截图发给开发者）」卡片，显示麦克风选源/启动/失败/恢复与音频焦点记录，便于在没有 adb 的车机上定位通话上行问题；另含 0.2.32 的麦克风不试读+重试恢复与仪表封面稳定命名。"
 }
