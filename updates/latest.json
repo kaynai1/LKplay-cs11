@@ -1,10 +1,10 @@
 {
-  "versionCode": 53,
-  "versionName": "0.2.33-cs11",
-  "tag": "v0.2.33-cs11",
-  "apk": "LKplay-CS11-0.2.33-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.33-cs11/LKplay-CS11-0.2.33-cs11.apk",
-  "size": 8967669,
-  "sha256": "6304f63fe5da7e05ba97577af3b58e8ba988a1004f0820d29511a42ea07cf7a8",
-  "notes": "0.2.33-cs11：首页新增「最近音频诊断（打一通电话后截图发给开发者）」卡片，显示麦克风选源/启动/失败/恢复与音频焦点记录，便于在没有 adb 的车机上定位通话上行问题；另含 0.2.32 的麦克风不试读+重试恢复与仪表封面稳定命名。"
+  "versionCode": 54,
+  "versionName": "0.2.34-cs11",
+  "tag": "v0.2.34-cs11",
+  "apk": "LKplay-CS11-0.2.34-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.34-cs11/LKplay-CS11-0.2.34-cs11.apk",
+  "size": 8967937,
+  "sha256": "cd7ae2b27642c71a2bb09620721f20a791049e005fd04282ab8e79f1a92f9b0e",
+  "notes": "0.2.34-cs11：首页「最近音频诊断」卡片改为常驻并每秒刷新（打一通电话回到首页即可看到麦克风选源/启动/失败/恢复/焦点日志）；开机自启动加固：开机广播同时拉起前台服务并在 4 秒后重试启动界面，兼容 QUICKBOOT_POWERON。"
 }

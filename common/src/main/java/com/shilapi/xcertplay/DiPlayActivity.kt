@@ -77,6 +77,7 @@ class DiPlayActivity : ComponentActivity() {
     private var gaugeView: GaugeView? = null
     private var gaugeTitle: TextView? = null
     private var homeTitle: TextView? = null
+    private var audioDiagText: TextView? = null
     private var gaugeSubtitle: TextView? = null
     /** Last stage line drawn under the gauge, so the once-a-second poll only touches the view when it moves. */
     private var lastStage: String? = null
@@ -704,20 +705,28 @@ class DiPlayActivity : ComponentActivity() {
         renderErrorText?.let { crash ->
             pad.addView(buildHomeCrashBanner(crash), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
         }
-        // 麦克风/音频诊断摘要：打一通电话后回到首页即可截图看到采集/焦点记录（车机没有 adb 时用）。
-        val audioDiagnostics = runCatching { com.shilapi.xcertplay.diagnostics.CrashGuard.recentAudioDiagnostics() }.getOrNull()
-        if (!audioDiagnostics.isNullOrBlank()) {
-            val diagCard = column().apply {
-                setPadding(dp(18), dp(12), dp(18), dp(12))
-                background = roundedR(SURFACE, 22, BORDER)
-            }
-            diagCard.addView(label("最近音频诊断（打一通电话后截图发给开发者）", 14, ACCENT, true))
-            diagCard.addView(label(audioDiagnostics, 10, MUTED).apply {
-                setPadding(0, dp(6), 0, 0)
-                setLineSpacing(dp(1).toFloat(), 1f)
-            })
-            pad.addView(diagCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        // 麦克风/音频诊断摘要（实时刷新）：打一通电话后回到首页即可截图看到采集/焦点记录。
+        val diagCard = column().apply {
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            background = roundedR(SURFACE, 22, BORDER)
         }
+        diagCard.addView(label("最近音频诊断（打一通电话后截图发给开发者）", 14, ACCENT, true))
+        val diagText = label("暂无麦克风/音频诊断记录（通话并回到首页后刷新）", 10, MUTED).apply {
+            setPadding(0, dp(6), 0, 0)
+            setLineSpacing(dp(1).toFloat(), 1f)
+        }
+        diagCard.addView(diagText)
+        audioDiagText = diagText
+        refreshAudioDiagnosticsCard()
+        pad.addView(diagCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+    }
+
+    /** 实时刷新首页的麦克风/音频诊断摘要卡片。 */
+    private fun refreshAudioDiagnosticsCard() {
+        val view = audioDiagText ?: return
+        val text = runCatching { com.shilapi.xcertplay.diagnostics.CrashGuard.recentAudioDiagnostics(18) }.getOrNull()
+        val next = if (text.isNullOrBlank()) "暂无麦克风/音频诊断记录（通话并回到首页后刷新）" else text
+        if (view.text?.toString() != next) view.text = next
     }
 
     /** 首页底部显示上一次崩溃/渲染异常的前几行，方便车机上直接截图发给开发者。 */
@@ -3437,6 +3446,7 @@ class DiPlayActivity : ComponentActivity() {
             headerStatusDot?.background = circle(if (state == 0) MUTED else ACCENT)
         }
         settingsStatusPill?.text = "当前：$text"
+        refreshAudioDiagnosticsCard()
         val attached = !isWirelessMode() && iphoneUsbAttached()
         usbStatusView?.let { view ->
             val label = if (attached) "已插入" else "未插入"

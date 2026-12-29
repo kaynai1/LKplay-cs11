@@ -8,7 +8,8 @@ import android.util.Log
 /** Starts the CarPlay host after boot when the user has enabled the startup option. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+        val action = intent.action
+        if (action != Intent.ACTION_BOOT_COMPLETED && action != "android.intent.action.QUICKBOOT_POWERON") return
         val launchEnabled = AirPlayPersistence.loadAutoStartOnBoot(context)
         StartupDiagnosticSnapshot.received(context, launchEnabled)
         if (!launchEnabled) return
@@ -20,13 +21,19 @@ class BootReceiver : BroadcastReceiver() {
                     Intent.FLAG_ACTIVITY_SINGLE_TOP,
             )
         }
-        try {
-            context.startActivity(launch)
-            StartupDiagnosticSnapshot.launchResult(context)
-        } catch (error: RuntimeException) {
-            StartupDiagnosticSnapshot.launchResult(context, error)
-            Log.w(TAG, "Boot auto-start could not launch DiPlayActivity", error)
+        val launchOnce = {
+            try {
+                context.startActivity(launch)
+                StartupDiagnosticSnapshot.launchResult(context)
+            } catch (error: RuntimeException) {
+                StartupDiagnosticSnapshot.launchResult(context, error)
+                Log.w(TAG, "Boot auto-start could not launch DiPlayActivity", error)
+            }
         }
+        launchOnce()
+        // EasyPlay 在开机广播里同时拉起前台服务；车机固件对刚开机的后台启动有延迟，这里再补一次重试。
+        runCatching { context.startService(Intent(context, DiPlaySessionService::class.java)) }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ launchOnce() }, 4000L)
     }
 
     private companion object {
