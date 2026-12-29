@@ -863,6 +863,12 @@ object VendorClusterBridge {
         if (pendingCall != null) return
         val call = CarPlayGlance.currentCallCard() ?: return
         val now = elapsedNow()
+        // 通话中：每个 tick（2s）重推一次，durationSeconds 随 now 增长，车机上的通话计时才会走
+        // （之前只在接通瞬间推一次 duration=0，仪表一直停在 00:00）。
+        if (call.phase == com.shilapi.xcertplay.hud.ClusterCall.Phase.ACTIVE) {
+            pushCall(call, force = true)
+            return
+        }
         if (!callKeepalive.isDue(now)) return
         Log.i(TAG, "cluster call keepalive")
         pushCall(call, force = true)

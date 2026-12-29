@@ -20,8 +20,8 @@ android {
         applicationId = "com.shihab.diplay"
         minSdk = 19
         targetSdk = 19
-        versionCode = 54
-        versionName = "0.2.34-cs11"
+        versionCode = 55
+        versionName = "0.2.35-cs11"
         multiDexEnabled = true
         // CS11 only: the head unit is 32-bit armv7 and the bundled libopus ships armeabi-v7a.
         // -PemulatorX86 adds x86 for the Android 4.4 x86 emulator preview build (not for the car).

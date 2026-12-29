@@ -1,10 +1,10 @@
 {
-  "versionCode": 54,
-  "versionName": "0.2.34-cs11",
-  "tag": "v0.2.34-cs11",
-  "apk": "LKplay-CS11-0.2.34-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.34-cs11/LKplay-CS11-0.2.34-cs11.apk",
-  "size": 8967937,
-  "sha256": "cd7ae2b27642c71a2bb09620721f20a791049e005fd04282ab8e79f1a92f9b0e",
-  "notes": "0.2.34-cs11：首页「最近音频诊断」卡片改为常驻并每秒刷新（打一通电话回到首页即可看到麦克风选源/启动/失败/恢复/焦点日志）；开机自启动加固：开机广播同时拉起前台服务并在 4 秒后重试启动界面，兼容 QUICKBOOT_POWERON。"
+  "versionCode": 55,
+  "versionName": "0.2.35-cs11",
+  "tag": "v0.2.35-cs11",
+  "apk": "LKplay-CS11-0.2.35-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.35-cs11/LKplay-CS11-0.2.35-cs11.apk",
+  "size": 8968475,
+  "sha256": "16a458ebc5ab718eeb76feaff883b02151611aecd1347259682cc12386a1fbe7",
+  "notes": "0.2.35-cs11：仪表通话卡片接通后每 2 秒重推一次（带最新通话时长，修复一直显示 00:00）；诊断卡片读取日志增加文件回退并显示未知导航 TLV（用于排查红绿灯读秒是否有下发）；其余见 0.2.34。"
 }

@@ -45,6 +45,9 @@ internal class RouteGuidanceState(
     private data class Maneuver(val type: Int, val drivingSide: Int, val afterRoad: String)
 
     private val maneuvers = mutableMapOf<Int, Maneuver>()
+    /** 记录遇到过的未知导航 TLV 类型，用于排查红绿灯等新字段（v2.35）。 */
+    private val unknownRouteTlv = mutableSetOf<Int>()
+    private val unknownManeuverTlv = mutableSetOf<Int>()
     private var routeActive = false
     /**
      * The route-guidance state byte (0x5201 type 0x01). 1 = active, 6 = proceeding to the route's
@@ -147,6 +150,9 @@ internal class RouteGuidanceState(
                     listPresent = true
                     if (valueLength >= 2) firstManeuver = u16(data, value)
                 }
+                type != 0x01 && type != 0x03 && type != 0x05 && type != 0x06 && type != 0x07 && type != 0x0a && type != 0x0d -> {
+                    if (unknownRouteTlv.add(type)) logUnknownTlv("0x5201", type, data, value, valueLength)
+                }
             }
         }
 
@@ -186,10 +192,20 @@ internal class RouteGuidanceState(
                 id == 0x03 && valueLength >= 1 -> type = data[value].toInt() and 0xff
                 id == 0x04 -> afterRoad = utf8(data, value, valueLength)
                 id == 0x08 && valueLength >= 1 -> drivingSide = data[value].toInt() and 0xff
+                id != 0x01 && id != 0x03 && id != 0x04 && id != 0x08 -> {
+                    if (unknownManeuverTlv.add(id)) logUnknownTlv("0x5202", id, data, value, valueLength)
+                }
             }
         }
         if (index != null && type != null) maneuvers[index!!] = Maneuver(type!!, drivingSide, afterRoad)
         return if (currentApple() != null) RouteGuidanceChange.GUIDANCE else RouteGuidanceChange.NONE
+    }
+
+    private fun logUnknownTlv(message: String, id: Int, data: ByteArray, offset: Int, length: Int) {
+        val hex = buildString {
+            for (i in 0 until minOf(length, 16)) append(String.format("%02x", data[offset + i].toInt() and 0xff))
+        }
+        runCatching { com.shilapi.xcertplay.diagnostics.DiagnosticLog.line("RouteGuidance unknown tlv " + message + " id=0x" + Integer.toHexString(id) + " len=" + length + " data=" + hex) }
     }
 
     private inline fun forEachTlv(data: ByteArray, block: (Int, Int, Int) -> Unit) {
