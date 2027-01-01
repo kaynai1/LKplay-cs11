@@ -86,14 +86,17 @@ internal class AudioFocusCoordinator(
     @Synchronized
     fun acquire(track: AudioTrack, channel: AudioChannel, streamType: Int = AudioManager.STREAM_MUSIC) {
         active[track] = Entry(channel, streamType)
-        applyVolume(track)
+        applyAll()
         if (!enabled || manager == null) return
         refreshRequest()
     }
 
     @Synchronized
     fun release(track: AudioTrack) {
-        if (active.remove(track) != null) refreshRequest()
+        if (active.remove(track) != null) {
+            applyAll()
+            refreshRequest()
+        }
     }
 
     private fun refreshRequest() {
@@ -157,7 +160,12 @@ internal class AudioFocusCoordinator(
             AudioChannel.NAVIGATION -> navigationGain
             else -> 1f
         }
-        val effective = (userGain * duckScale).coerceIn(0f, 1f)
+        // 导航/Siri 播报（NAVIGATION / ASSISTANT 轨在播放）时，音乐自动压低到 35%。
+        val navigationSpeaking = active.values.any {
+            it.channel == AudioChannel.NAVIGATION || it.channel == AudioChannel.ASSISTANT
+        }
+        val autoDuck = if (entry.channel == AudioChannel.MEDIA && navigationSpeaking) NAVIGATION_DUCK_GAIN else 1f
+        val effective = (userGain * duckScale * autoDuck).coerceIn(0f, 1f)
         runCatching { track.setStereoVolume(effective, effective) }
     }
 
@@ -176,6 +184,7 @@ internal class AudioFocusCoordinator(
         const val TAG = "DiPlay-AudioFocus"
         const val FULL_VOLUME = 1f
         const val DUCKED_VOLUME = 0.2f
+        const val NAVIGATION_DUCK_GAIN = 0.35f
     }
 }
 

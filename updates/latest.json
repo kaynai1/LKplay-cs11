@@ -1,10 +1,10 @@
 {
-  "versionCode": 57,
-  "versionName": "0.2.37-cs11",
-  "tag": "v0.2.37-cs11",
-  "apk": "LKplay-CS11-0.2.37-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.37-cs11/LKplay-CS11-0.2.37-cs11.apk",
-  "size": 8968842,
-  "sha256": "3964f036fe61dc69d30dbb76c01d06e2710015ba6e794558e92ab5c8edcfef02",
-  "notes": "0.2.37-cs11：仪表封面改为优先用 loopback HTTP 交付（与 EasyPlay 给 DIM 的 http Uri 一致，不依赖文件名约定——之前优先写车机媒体目录的 file://，歌词行标题下文件名对不上导致不显示）；并在首页诊断卡片里加 cluster artwork 行。"
+  "versionCode": 58,
+  "versionName": "0.2.38-cs11",
+  "tag": "v0.2.38-cs11",
+  "apk": "LKplay-CS11-0.2.38-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.38-cs11/LKplay-CS11-0.2.38-cs11.apk",
+  "size": 8969163,
+  "sha256": "297e272122b338b4b3a538129e7a790226fdac85304a3cfd99ee8be63e36cc7f",
+  "notes": "0.2.38-cs11：新增导航/Siri 播报时音乐自动压低（35%），播报结束恢复；麦克风保持不变。"
 }
