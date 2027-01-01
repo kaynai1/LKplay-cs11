@@ -1,10 +1,10 @@
 {
-  "versionCode": 56,
-  "versionName": "0.2.36-cs11",
-  "tag": "v0.2.36-cs11",
-  "apk": "LKplay-CS11-0.2.36-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.36-cs11/LKplay-CS11-0.2.36-cs11.apk",
-  "size": 8968718,
-  "sha256": "72edafe3466b01c722bff9ebd34bf56b41c1b37b69a01a44eaed8645dd3e9ed4",
-  "notes": "0.2.36-cs11：仪表封面匹配忽略歌词行对标题的抖动（QQ 把歌词写进 title，之前标题一变就把封面当旧封面丢掉）；无线麦克风上行 socket 改为绑通配地址（对齐 EasyPlay，避免会话地址未发布时偶发失败）。"
+  "versionCode": 57,
+  "versionName": "0.2.37-cs11",
+  "tag": "v0.2.37-cs11",
+  "apk": "LKplay-CS11-0.2.37-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.37-cs11/LKplay-CS11-0.2.37-cs11.apk",
+  "size": 8968842,
+  "sha256": "3964f036fe61dc69d30dbb76c01d06e2710015ba6e794558e92ab5c8edcfef02",
+  "notes": "0.2.37-cs11：仪表封面改为优先用 loopback HTTP 交付（与 EasyPlay 给 DIM 的 http Uri 一致，不依赖文件名约定——之前优先写车机媒体目录的 file://，歌词行标题下文件名对不上导致不显示）；并在首页诊断卡片里加 cluster artwork 行。"
 }

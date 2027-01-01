@@ -609,6 +609,7 @@ object VendorClusterBridge {
         if (artworkChangeGate().shouldLog(artworkUri?.toString(), source)) {
             Log.i(TAG, "cluster artwork uri=$artworkUri source=$source")
         }
+        runCatching { com.shilapi.xcertplay.diagnostics.DiagnosticLog.line("cluster artwork uri=$artworkUri source=$source title=${lastMedia?.title} album=${lastMedia?.album} artist=${lastMedia?.artist}") }
         // Re-send so the cluster picks the new cover up with the current track. This is the only
         // frame that may follow a handover: anything else aborts the background transfer.
         if (enabled) lastMedia?.let { pushMedia(it) }

@@ -34,7 +34,7 @@ object CrashGuard {
             .filter { line ->
                 line.contains("Microphone") || line.contains("microphone") ||
                     line.contains("Audio:") || line.contains("audio mode") || line.contains("focus ") ||
-                    line.contains("RouteGuidance")
+                    line.contains("RouteGuidance") || line.contains("cluster artwork")
             }
             .toList()
         if (lines.isEmpty()) null else lines.takeLast(maxLines).joinToString("\n")

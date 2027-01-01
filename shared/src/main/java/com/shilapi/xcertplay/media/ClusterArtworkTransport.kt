@@ -1284,9 +1284,8 @@ internal class ClusterArtworkStore(
         // The service accepts either string (it only rejects a Uri containing "http"), so the difference
         // is the file, not the handover: this is the same directory, the same flat shape and the same
         // `file://` scheme the working case uses.
-        if (forced == null || forced == ClusterArtworkTier.FILE) {
-            publishIntoCarMediaImages(encoded, forced, carMediaName)?.let { return it }
-        }
+        // 优先 loopback HTTP 交付（EasyPlay 的 LegacyArtworkHttpServer 也是给 DIM 一个 http Uri，
+        // 不依赖文件名约定）；车机媒体图片目录的 file:// 命名在歌词行标题下对不上，改为 HTTP 失败后再兜底。
         val base = if (forced == ClusterArtworkTier.CONTENT) null else selector.select(encoded)
         if (base != null) {
             // The cover lands under the session directory of the base that just read its own probe back.
@@ -1323,6 +1322,10 @@ internal class ClusterArtworkStore(
             }
             // The volume went away between the probe and the write: re-probe on the next track.
             selector.invalidate(base)
+        }
+        // http/file 都拿不到时，再试车机媒体图片目录的命名约定（file://）。
+        if (forced == null) {
+            publishIntoCarMediaImages(encoded, forced, carMediaName)?.let { return it }
         }
         val uri = Uri.parse(clusterArtworkUriText(context.packageName, session, encoded.name))
         val registered = providerRegistered()
