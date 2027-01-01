@@ -166,7 +166,13 @@ internal class MicrophoneUplink(
             return false
         }
 
-        val bindAddress = serverBindAddress()
+        // 无线链路按 EasyPlay 绑通配地址（bind(null)），避免会话地址还没发布时麦克风 socket 建不起来；
+        // 有线用户态 lwIP 仍按会话地址绑定。
+        val bindAddress = if (network === com.shilapi.xcertplay.transport.KernelDatagramNetwork) {
+            java.net.InetAddress.getByName("0.0.0.0")
+        } else {
+            serverBindAddress()
+        }
         val nextSocket = try {
             network.open(bindAddress)
         } catch (error: Exception) {

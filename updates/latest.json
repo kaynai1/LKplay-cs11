@@ -1,10 +1,10 @@
 {
-  "versionCode": 55,
-  "versionName": "0.2.35-cs11",
-  "tag": "v0.2.35-cs11",
-  "apk": "LKplay-CS11-0.2.35-cs11.apk",
-  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.35-cs11/LKplay-CS11-0.2.35-cs11.apk",
-  "size": 8968475,
-  "sha256": "16a458ebc5ab718eeb76feaff883b02151611aecd1347259682cc12386a1fbe7",
-  "notes": "0.2.35-cs11：仪表通话卡片接通后每 2 秒重推一次（带最新通话时长，修复一直显示 00:00）；诊断卡片读取日志增加文件回退并显示未知导航 TLV（用于排查红绿灯读秒是否有下发）；其余见 0.2.34。"
+  "versionCode": 56,
+  "versionName": "0.2.36-cs11",
+  "tag": "v0.2.36-cs11",
+  "apk": "LKplay-CS11-0.2.36-cs11.apk",
+  "url": "https://github.com/kaynai1/LKplay-cs11/releases/download/v0.2.36-cs11/LKplay-CS11-0.2.36-cs11.apk",
+  "size": 8968718,
+  "sha256": "72edafe3466b01c722bff9ebd34bf56b41c1b37b69a01a44eaed8645dd3e9ed4",
+  "notes": "0.2.36-cs11：仪表封面匹配忽略歌词行对标题的抖动（QQ 把歌词写进 title，之前标题一变就把封面当旧封面丢掉）；无线麦克风上行 socket 改为绑通配地址（对齐 EasyPlay，避免会话地址未发布时偶发失败）。"
 }
